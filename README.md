@@ -15,6 +15,7 @@
 - [Usage](#usage)
   - [Basic Single Selection](#basic-single-selection)
   - [Multi-Selection](#multi-selection)
+  - [Empty and One-Item Lists](#empty-and-one-item-lists)
   - [Interrupt Handling](#interrupt-handling)
   - [Controlling Header Display](#controlling-header-display)
   - [Two-Column Layout with Static Detail](#two-column-layout-with-static-detail)
@@ -172,7 +173,11 @@ print("Selected \(selected.count) items")
 
 ### Empty and One-Item Lists
 
-An empty list never draws a picker: `singleSelection` returns `nil`, `multiSelection` returns `[]`, and required selections throw `PickerNoItemsError`. With exactly one item, `SwiftPicker` asks `Select "<item>"?` instead of showing a one-row list; with `assumeYes: true` the item is selected without asking. To always show the list, pass `.showList`:
+When the list is empty, `SwiftPicker` skips the prompt. `singleSelection` returns `nil` and `multiSelection` returns `[]`. Both `requiredSingleSelection` and `requiredMultiSelection` throw `PickerNoItemsError`, even when using a mock.
+
+With exactly one item, `SwiftPicker` defaults to `.confirm`. It shows any two-column detail text and asks `Select "<item>"?`. Answering no returns `nil` for single selection or `[]` for multi-selection. With `assumeYes: true`, the picker selects the item without asking.
+
+Pass `.showList` to display a one-row list instead.
 
 ```swift
 let picker = SwiftPicker(interruptBehavior: .finishAsCancelled, assumeYes: false, permissionSubmitMode: .requireEnter, theme: .standard, singleItemMode: .showList)

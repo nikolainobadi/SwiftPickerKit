@@ -333,7 +333,11 @@ This includes both `requiredSingleSelection` forms and the `flagHint:` single/mu
   (`twoColumnStatic`'s text or `twoColumnDynamic`'s text for the item), then `Select "<displayName>"?`.
 - It is a permission prompt: `assumeYes: true` selects the only item without asking, and
   `PermissionSubmitMode` decides whether the answer needs Enter. An interrupted `.immediate` answer
-  is a no, so `requiredSingleSelection` throws `PickerInterruptedError`.
+  makes required selections throw `PickerInterruptedError`. An explicit no throws
+  `SwiftPickerError.selectionCancelled` for ordinary required single selection or
+  `PickerRequirementError.missingSelection` for either required selection with `flagHint:`.
+- Confirmation skips the list screen, so `newScreen` and `showSelectedItemText` have no effect.
+  The picker still evaluates `detailForItem` to build the question even with `assumeYes: true`.
 
 ### Default Parameter Values
 
@@ -360,7 +364,7 @@ should be an error rather than a silent "zero items" — this matters most under
 
 **Multi mode:** Arrow keys navigate, space toggles selection on highlighted item, enter confirms all toggled items, quit discards all selections and returns `[]`.
 
-**Screen handling:** When `newScreen: true`, enters the terminal's alternative screen buffer (preserves original terminal content). When `false`, draws directly in the current buffer. On exit, `exitAlternativeScreen()` and `enableNormalInput()` are always called regardless of `newScreen` value.
+**Screen handling:** For list selections, `SwiftPicker` with `newScreen: true` enters the terminal's alternative screen buffer (preserves original terminal content). When `false`, it draws directly in the current buffer. On exit, `exitAlternativeScreen()` and `enableNormalInput()` are always called regardless of `newScreen` value.
 
 ### Usage Example
 
@@ -581,14 +585,14 @@ public struct NonInteractivePicker: CommandLinePicker, Sendable {
 | `getPermission(prompt:)` | `assumeYes` |
 | `requiredPermission(prompt:)` | throws `SwiftPickerError.selectionCancelled` unless `assumeYes` |
 | `singleSelection(...)` | `nil` |
-| `requiredSingleSelection(...)` | throws `SwiftPickerError.selectionCancelled` |
+| `requiredSingleSelection(...)` without a flag hint | throws `PickerNoItemsError` for an empty list or `SwiftPickerError.selectionCancelled` for a nonempty list |
+| `requiredSingleSelection` / `requiredMultiSelection` with `flagHint:` | throws `PickerNoItemsError` for an empty list or `PickerRequirementError.missingSelection` for a nonempty list |
 | `multiSelection(...)` | `[]` |
 | `treeNavigation(...)` | `nil` |
 | `browseDirectories(...)` | `nil` |
 
-The throwing behavior is inherited, not reimplemented: the `required*` methods are protocol
-extensions that call the primitives, so returning "nothing" from the seven primitives produces all of
-it.
+Required selections check for empty lists before calling the selection primitives. Even with
+`assumeYes: true`, `NonInteractivePicker` returns `nil` or `[]` for a one-item list.
 
 ### Guarantees
 
@@ -704,7 +708,7 @@ Empty lists never draw a picker, whichever mode is set. See **Empty and One-Item
 With `assumeYes: true`, `getPermission(prompt:)` returns `true` silently — nothing is printed or read —
 so `requiredPermission(prompt:)` and `requiredPermission(prompt:flagHint:)` never throw. It also
 approves the yes/no question for a one-item selection under `.confirm`, selecting the only item
-without asking. Text input, secret input, other selections, and tree navigation still prompt. Use it to honor a `--yes` flag in a
+without asking. Text input, secret input, displayed lists, and tree navigation still prompt. Use it to honor a `--yes` flag in a
 terminal; `NonInteractivePicker(assumeYes:)` covers scripted runs. `permissionSubmitMode` has no
 effect when `assumeYes` is `true`.
 

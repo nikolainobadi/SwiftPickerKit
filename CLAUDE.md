@@ -32,12 +32,13 @@ This repository has no workflow to automate that marketplace update.
 - `swift test --enable-code-coverage` — coverage report
 - `cd SwiftPickerDemo && swift run SwiftPickerDemo <subcommand>` — interactive demo
   - Subcommands: `single`, `multi`, `dynamic`, `choose`, `browse`, `secret`, `colors` (use `--help` for flags)
+  - `single` and `multi` accept either `--empty` or `--one`. With `--one`, confirmation is the default and `--single-item-mode list` shows the picker
 
 ## Architecture
 
 Each picker mode is assembled from three pieces, wired together by `SelectionHandler` (`Selection/Engine/`), which owns the render loop, scrolling, signal handling, and input capture:
 
-1. **State** — conforms to `BaseSelectionState` (`Selection/State/`); tracks options, active index, selection, UI text
+1. **State** — conforms to `BaseSelectionState` (`Selection/State/`); tracks options, active index, selection, UI text. `activeItem` returns `nil` when `activeIndex` is out of bounds, including when there are no options
 2. **Behavior** — conforms to `SelectionBehavior` (`Selection/Behavior/`); handles arrow keys and enter/space/quit/backspace
 3. **Renderer** — conforms to `ContentRenderer` (`Rendering/Columns/`); draws the visible content
 
@@ -70,7 +71,8 @@ Add a State, a Behavior, and a Renderer (with stored `theme` and `styler`) in th
 - `SignalHandler` saves the host's SIGINT/SIGTERM handlers, restores terminal state before forwarding signals according to the saved disposition, and restores those handlers when the picker finishes
 - `SwiftPicker()` defaults to `PickerInterruptBehavior.finishAsCancelled`: if the host keeps running after an interrupt, optional selections return `nil` or an empty array, while required selections on `SwiftPicker` throw `PickerInterruptedError`. Wrapping conformers retain their usual cancellation errors
 - Interrupted secret prompts on `SwiftPicker` return `""`; `getRequiredSecretInput(prompt:)` throws `PickerInterruptedError` when the host keeps running. Empty required secrets otherwise throw `SwiftPickerError.inputRequired`. Secret prompts also honor `interruptBehavior`
-- Empty lists never reach `SelectionHandler`: `SwiftPicker`'s `singleSelection`/`multiSelection` return `nil`/`[]` first, and the `required*` protocol extensions throw `PickerNoItemsError`. One-item lists under `SingleItemSelectionMode.confirm` (the public default) become a `getPermission(prompt:)` question, so `assumeYes` selects the item. `confirmSingleItem` calls `SignalHandler.clearInterruptionIfIdle()` first, because a `.requireEnter` permission read installs no handlers and would otherwise report an earlier prompt's interrupt
+- For empty lists, `SwiftPicker.singleSelection` and `multiSelection` return `nil` and `[]` before creating a `SelectionHandler`. The protocol extensions for `requiredSingleSelection` and the `flagHint:` variants of both required list selections throw `PickerNoItemsError(prompt:)` before consulting the picker, even for mocks and `NonInteractivePicker`
+- For one item, `SwiftPicker` defaults to `SingleItemSelectionMode.confirm`. Both list selections include any two-column detail in the `getPermission(prompt:)` question, so `assumeYes` selects the item. `confirmSingleItem` calls `SignalHandler.clearInterruptionIfIdle()` first, because a `.requireEnter` permission read installs no handlers and would otherwise report an earlier prompt's interrupt
 - `.waitForTermination` restores the terminal and blocks until the host ends the process; use it only for hosts that terminate on every interrupt
 - Avoid blocking calls that stall cursor handling or arrow key reads
 
@@ -88,7 +90,8 @@ Add a State, a Behavior, and a Renderer (with stored `theme` and `styler`) in th
 - Suites that run selection input loops, read secrets through `MockTextInput`, change `FileSystemNode.selectionType`, or touch signal state use `@Suite(.signalState)` from `Shared/SignalStateTrait.swift` to share a process-wide lock; `.serialized` alone only orders tests within one suite
 - Signal-response tests call `SignalHandler.handle(signal:info:context:)` directly and preserve/restore host handlers; real signals can stop an attached debugger. Pass `assumeYes: false` to the internal `SwiftPicker` initializer in ordinary test setup; use `true` when testing automatic permission approval. The internal initializer also requires `theme: .standard`, an explicit `styler: PickerStyler(colorEnabled:)`, and `singleItemMode:`; ordinary test setup uses `colorEnabled: true` and `singleItemMode: .showList`, so one-item lists exercise the picker list rather than the yes/no confirmation. Inject `waitForTermination: nil`, or a recording closure when testing the wait behavior
 - `SwiftPickerTesting.MockSwiftPicker` is `open` — subclass it to test consumers without terminal I/O. Configure secret answers with `secretInputResult`; secret prompts are recorded in `capturedSecretPrompts`, separately from `capturedPrompts`
+- `MockSwiftPicker` and `ScriptedPicker.make` use selection answers for one-item lists without consuming a permission answer. To exercise confirmation, use `SwiftPicker` with `singleItemMode: .confirm` and supply permission responses through `MockTextInput`
 - Prefer `ScriptedPicker.make` for flows that need ordered answers across multiple prompt kinds. The `secretInputs` queue is separate from `inputs`. Each queue advances independently and falls back to `""`, `false`, or no selection when exhausted; use `ScriptedPicker.silent()` when only prompt capture or empty fallbacks are needed
-- `Shared/SignalTestHelpers.swift` provides `withPreservedSignalHandlers` and `installIgnoringHostHandler(for:)` for signal tests inside `.signalState` suites
+- `Shared/SignalTestHelpers.swift` provides `withPreservedSignalHandlers` and `installIgnoringHostHandler(for:)` for signal tests inside `.signalState` suites. For Ctrl+C during a prompt, call `deliverInterrupt()` inside `withIgnoredInterrupts`
 - `Shared/FileSystemFixture.swift` creates mixed temporary directories and provides `withSelectionType` to restore the previous process-wide setting; use it inside `.signalState` suites and remove temporary directories with `defer`
 - Behavior-driven test names; prioritize coverage on selection flows and renderer trimming
