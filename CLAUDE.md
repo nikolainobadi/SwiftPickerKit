@@ -21,9 +21,9 @@ lived elsewhere and drifted out of date for months.
 
 ### Releasing
 
-The skill is consumed through the `nn-swift-skills` marketplace, pinned to a **tag** rather
+The skill is consumed through the `nn-skills-marketplace` marketplace, pinned to a **tag** rather
 than tracking `main`. Tag this repo with no `v` prefix and push the tag. Consumers stay on the
-previous tag's docs until the `ref` in `nn-swift-skills/.claude-plugin/marketplace.json` is updated.
+previous tag's docs until the `ref` in `nn-skills-marketplace/.claude-plugin/marketplace.json` is updated.
 This repository has no workflow to automate that marketplace update.
 
 ## Build & Test
