@@ -5,6 +5,7 @@ final class MockTextInput: TextInput {
     private var secretResponses: [String]
     private let onSecretRead: () -> Void
     private var permissionResponses: [Bool]
+    private let onPermissionRead: (() -> Void)?
 
     private(set) var capturedInputPrompts: [String] = []
     private(set) var capturedSecretPrompts: [String] = []
@@ -12,11 +13,15 @@ final class MockTextInput: TextInput {
 
     /// - Parameter onSecretRead: Runs inside the signal-handling window a real secret read opens,
     ///   so a test can deliver a signal mid-read
-    init(inputResponses: [String] = [], secretResponses: [String] = [], permissionResponses: [Bool] = [], onSecretRead: @escaping () -> Void = {}) {
+    /// - Parameter onPermissionRead: When set, each permission read runs it inside the
+    ///   signal-handling window an `.immediate` permission read opens; when `nil`, permission reads
+    ///   install no handlers, like `.requireEnter` line reads
+    init(inputResponses: [String] = [], secretResponses: [String] = [], permissionResponses: [Bool] = [], onSecretRead: @escaping () -> Void = {}, onPermissionRead: (() -> Void)? = nil) {
         self.inputResponses = inputResponses
         self.secretResponses = secretResponses
         self.onSecretRead = onSecretRead
         self.permissionResponses = permissionResponses
+        self.onPermissionRead = onPermissionRead
     }
 
     func getInput(_ prompt: String) -> String {
@@ -38,6 +43,11 @@ final class MockTextInput: TextInput {
 
     func getPermission(_ prompt: String) -> Bool {
         capturedPermissionPrompts.append(prompt)
+        if let onPermissionRead {
+            SignalHandler.setupSignalHandlers(cleanup: {})
+            defer { SignalHandler.removeSignalHandlers() }
+            onPermissionRead()
+        }
         guard !permissionResponses.isEmpty else { return true }
         return permissionResponses.removeFirst()
     }

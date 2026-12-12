@@ -52,10 +52,15 @@ public extension CommandLineSelection {
     ///   - layout: Single-column or two-column layout
     ///   - newScreen: If `true`, uses the alternate screen buffer
     ///   - showSelectedItemText: If `true`, shows selected item text in the header
-    /// - Throws: `PickerInterruptedError` if a `SwiftPicker` prompt is ended by Ctrl+C or SIGTERM
-    ///   while the host keeps running; otherwise `PickerRequirementError.missingSelection`
+    /// - Throws: `PickerNoItemsError` if `items` is empty, without prompting;
+    ///   `PickerInterruptedError` if a `SwiftPicker` prompt is ended by Ctrl+C or SIGTERM while
+    ///   the host keeps running; otherwise `PickerRequirementError.missingSelection`
     /// - Returns: The selected item
     func requiredSingleSelection<Item: DisplayablePickerItem>(prompt: String, items: [Item], flagHint: String, layout: PickerLayout<Item> = .singleColumn, newScreen: Bool = true, showSelectedItemText: Bool = true) throws -> Item {
+        guard !items.isEmpty else {
+            throw PickerNoItemsError(prompt: prompt)
+        }
+
         guard let selection = singleSelection(prompt: prompt, items: items, layout: layout, newScreen: newScreen, showSelectedItemText: showSelectedItemText) else {
             if let interruption = PickerInterruptedError.interruption(for: self) {
                 throw interruption
@@ -79,10 +84,15 @@ public extension CommandLineSelection {
     ///   - layout: Single-column or two-column layout
     ///   - newScreen: If `true`, uses the alternate screen buffer
     ///   - showSelectedItemText: If `true`, shows selected item text in the header
-    /// - Throws: `PickerInterruptedError` if a `SwiftPicker` prompt is ended by Ctrl+C or SIGTERM
-    ///   while the host keeps running; otherwise `PickerRequirementError.missingSelection`
+    /// - Throws: `PickerNoItemsError` if `items` is empty, without prompting;
+    ///   `PickerInterruptedError` if a `SwiftPicker` prompt is ended by Ctrl+C or SIGTERM while
+    ///   the host keeps running; otherwise `PickerRequirementError.missingSelection`
     /// - Returns: The selected items (guaranteed non-empty)
     func requiredMultiSelection<Item: DisplayablePickerItem>(prompt: String, items: [Item], flagHint: String, layout: PickerLayout<Item> = .singleColumn, newScreen: Bool = true, showSelectedItemText: Bool = true) throws -> [Item] {
+        guard !items.isEmpty else {
+            throw PickerNoItemsError(prompt: prompt)
+        }
+
         let selections = multiSelection(prompt: prompt, items: items, layout: layout, newScreen: newScreen, showSelectedItemText: showSelectedItemText)
 
         guard !selections.isEmpty else {

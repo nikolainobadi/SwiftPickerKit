@@ -170,6 +170,24 @@ extension NonInteractivePickerTests {
     }
 
     @Test
+    func `A required single choice from an empty list throws PickerNoItemsError instead of naming the flag`() {
+        let sut = makeSUT()
+
+        #expect(throws: PickerNoItemsError(prompt: "Choose a project")) {
+            _ = try sut.requiredSingleSelection(prompt: "Choose a project", items: [TestItem](), flagHint: "--project")
+        }
+    }
+
+    @Test
+    func `A required set of choices from an empty list throws PickerNoItemsError instead of naming the flag`() {
+        let sut = makeSUT()
+
+        #expect(throws: PickerNoItemsError(prompt: "Choose targets")) {
+            _ = try sut.requiredMultiSelection(prompt: "Choose targets", items: [TestItem](), flagHint: "--target")
+        }
+    }
+
+    @Test
     func `A required tree choice reports the flag that supplies it`() {
         let sut = makeSUT()
         let error = captureError { _ = try sut.requiredTreeNavigation(prompt: "Pick a folder", root: makeTreeRoot(), flagHint: "--path") }

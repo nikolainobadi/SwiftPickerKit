@@ -82,9 +82,10 @@ extension SwiftPickerDemo {
     ///   - layout: The picker layout to use (single column or two-column static)
     ///   - required: If `true`, uses `requiredSingleSelection` which throws on cancel
     ///   - small: If `true`, uses a smaller non-scrolling list for testing
-    static func runSingleDemo(layout: PickerLayout<TestItem>, required: Bool, small: Bool) throws {
-        let picker = SwiftPicker()
-        let items = small ? TestItem.smallList : TestItem.largeList
+    ///   - listOptions: Whether to list every item, one, or none, and how one item is handled
+    static func runSingleDemo(layout: PickerLayout<TestItem>, required: Bool, small: Bool, listOptions: DemoListOptions = DemoListOptions()) throws {
+        let picker = makePicker(singleItemMode: listOptions.singleItemMode)
+        let items = listOptions.items(from: small ? TestItem.smallList : TestItem.largeList)
         let prompt = singlePrompt
 
         if required {
@@ -115,9 +116,10 @@ extension SwiftPickerDemo {
     /// - Parameters:
     ///   - layout: The picker layout to use (single column or two-column static)
     ///   - small: If `true`, uses a smaller non-scrolling list for testing
-    static func runMultiDemo(layout: PickerLayout<TestItem>, small: Bool) {
-        let picker = SwiftPicker()
-        let items = small ? TestItem.smallList : TestItem.largeList
+    ///   - listOptions: Whether to list every item, one, or none, and how one item is handled
+    static func runMultiDemo(layout: PickerLayout<TestItem>, small: Bool, listOptions: DemoListOptions = DemoListOptions()) {
+        let picker = makePicker(singleItemMode: listOptions.singleItemMode)
+        let items = listOptions.items(from: small ? TestItem.smallList : TestItem.largeList)
         let prompt = multiPrompt
 
         // multiSelection always returns an array (empty if cancelled or no selections)
@@ -131,6 +133,15 @@ extension SwiftPickerDemo {
                 print(" • \(item.displayName)")
             }
         }
+    }
+
+    /// A picker that handles one-item lists per `singleItemMode`.
+    ///
+    /// With one item, `.confirm` asks "Select ...?" instead of drawing a one-row list. Empty lists
+    /// never draw a picker: optional selections return `nil` or `[]`, and required selections
+    /// throw `PickerNoItemsError`.
+    static func makePicker(singleItemMode: SingleItemSelectionMode) -> SwiftPicker {
+        return SwiftPicker(interruptBehavior: .finishAsCancelled, assumeYes: false, permissionSubmitMode: .requireEnter, theme: .standard, singleItemMode: singleItemMode)
     }
 
     /// Runs a dynamic two-column detail demo.

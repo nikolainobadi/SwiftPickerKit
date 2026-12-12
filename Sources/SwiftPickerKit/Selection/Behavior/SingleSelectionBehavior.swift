@@ -2,7 +2,9 @@ struct SingleSelectionBehavior<Item: DisplayablePickerItem>: SelectionBehavior {
     func handleSpecialChar(char: SpecialChar, state: SelectionState<Item>) -> SelectionOutcome<Item> {
         switch char {
         case .enter:
-            let item = state.options[state.activeIndex].item
+            guard let item = state.activeItem else {
+                return .continueLoop
+            }
 
             return .finishSingle(item)
         case .quit:

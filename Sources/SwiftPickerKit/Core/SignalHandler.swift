@@ -79,6 +79,14 @@ enum SignalHandler {
         }
     }
 
+    /// Forgets an interrupt from an earlier prompt, for prompts that read without installing the
+    /// handlers. No-op while handlers are installed, so an interrupt to a running picker is kept.
+    static func clearInterruptionIfIdle() {
+        guard !isHandlerSet else { return }
+
+        interruptReceived = 0
+    }
+
     /// Whether SIGINT or SIGTERM arrived since the last setup. When the host handles the signal
     /// itself the process keeps running, so the input loop checks this to stop drawing and finish.
     static var wasInterrupted: Bool {

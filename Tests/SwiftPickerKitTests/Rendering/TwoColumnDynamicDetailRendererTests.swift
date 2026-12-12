@@ -210,6 +210,20 @@ struct TwoColumnDynamicDetailRendererTests {
     }
 }
 
+// MARK: - Empty State
+extension TwoColumnDynamicDetailRendererTests {
+    @Test
+    func `Draws no detail column with no options`() {
+        let state = makeState(items: [], isSingle: true, detailForItem: { _ in "Detail" })
+        let context = makeContext(startIndex: 0, endIndex: 0)
+        let (sut, pickerInput) = makeSUT()
+
+        sut.render(items: [], state: state, context: context, input: pickerInput, screenWidth: 80)
+
+        #expect(pickerInput.writtenText.isEmpty)
+    }
+}
+
 // MARK: - Helpers
 private extension TwoColumnDynamicDetailRendererTests {
     func makeState(

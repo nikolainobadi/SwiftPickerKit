@@ -15,11 +15,12 @@ extension SwiftPickerDemo {
     /// - Always returns an array (empty if cancelled)
     ///
     /// Usage:
-    ///     swift run SwiftPickerDemo multi [--small] [--detail]
+    ///     swift run SwiftPickerDemo multi [--small] [--detail] [--empty | --one] [--single-item-mode confirm|list]
     ///
     /// Examples:
     ///     swift run SwiftPickerDemo multi
     ///     swift run SwiftPickerDemo multi --detail
+    ///     swift run SwiftPickerDemo multi --one
     struct MultiSelection: ParsableCommand {
         static let configuration = CommandConfiguration(
             commandName: "multi",
@@ -32,6 +33,9 @@ extension SwiftPickerDemo {
         @Flag(name: [.customShort("d"), .long], help: "Show static detail column")
         var detail = false
 
+        @OptionGroup
+        var listOptions: DemoListOptions
+
         func run() throws {
             // Same layout options as single-selection
             let layout: PickerLayout<TestItem> =
@@ -40,7 +44,8 @@ extension SwiftPickerDemo {
 
             SwiftPickerDemo.runMultiDemo(
                 layout: layout,
-                small: small
+                small: small,
+                listOptions: listOptions
             )
         }
     }

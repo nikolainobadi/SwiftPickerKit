@@ -9,12 +9,14 @@ extension SwiftPickerDemo {
     /// and required selection patterns, as well as single-column and two-column layouts.
     ///
     /// Usage:
-    ///     swift run SwiftPickerDemo single [--required] [--small] [--detail]
+    ///     swift run SwiftPickerDemo single [--required] [--small] [--detail] [--empty | --one] [--single-item-mode confirm|list]
     ///
     /// Examples:
     ///     swift run SwiftPickerDemo single
     ///     swift run SwiftPickerDemo single --detail
     ///     swift run SwiftPickerDemo single --required --small
+    ///     swift run SwiftPickerDemo single --one --single-item-mode list
+    ///     swift run SwiftPickerDemo single --required --empty
     struct SingleSelection: ParsableCommand {
         static let configuration = CommandConfiguration(
             commandName: "single",
@@ -30,6 +32,9 @@ extension SwiftPickerDemo {
         @Flag(name: [.customShort("d"), .long], help: "Show static detail column")
         var detail = false
 
+        @OptionGroup
+        var listOptions: DemoListOptions
+
         func run() throws {
             // Choose layout based on --detail flag
             // Two-column static shows persistent help text on the right
@@ -40,7 +45,8 @@ extension SwiftPickerDemo {
             try SwiftPickerDemo.runSingleDemo(
                 layout: layout,
                 required: required,
-                small: small
+                small: small,
+                listOptions: listOptions
             )
         }
     }

@@ -564,6 +564,30 @@ private struct MockTreeNode: TreeNodePickerItem, Equatable {
     var metadata: TreeNodeMetadata? { nil }
 }
 
+// MARK: - Empty And Single-Item Lists
+extension MockSwiftPickerTests {
+    @Test
+    func `Required single selection throws PickerNoItemsError for an empty list`() {
+        let selectionResult = makeSelectionResult(singleType: .ordered([.index(0)]))
+        let sut = makeSUT(selectionResult: selectionResult)
+
+        #expect(throws: PickerNoItemsError(prompt: "Pick color")) {
+            try sut.requiredSingleSelection(prompt: "Pick color", items: [String](), layout: .singleColumn, newScreen: false, showSelectedItemText: true)
+        }
+    }
+
+    @Test
+    func `Single selection with one item answers without a confirmation prompt`() throws {
+        let selectionResult = makeSelectionResult(singleType: .ordered([.index(0)]))
+        let sut = makeSUT(selectionResult: selectionResult)
+
+        let value = try sut.requiredSingleSelection(prompt: "Pick color", items: ["red"], layout: .singleColumn, newScreen: false, showSelectedItemText: true)
+
+        #expect(value == "red")
+        #expect(sut.capturedPermissionPrompts.isEmpty)
+    }
+}
+
 // MARK: - SUT
 private extension MockSwiftPickerTests {
 func makeSUT(

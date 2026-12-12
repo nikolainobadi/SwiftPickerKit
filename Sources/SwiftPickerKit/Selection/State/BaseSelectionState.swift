@@ -37,6 +37,11 @@ extension BaseSelectionState {
     var showPromptText: Bool { true }
 
     func toggleSelection(at index: Int) { }
+
+    /// The highlighted item, or `nil` when `activeIndex` is out of range, as with no options.
+    var activeItem: Item? {
+        return options.indices.contains(activeIndex) ? options[activeIndex].item : nil
+    }
 }
 
 /// A state whose focused item may not be `options[activeIndex]`, such as a tree's parent column.

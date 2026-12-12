@@ -164,11 +164,7 @@ private extension SelectionHandler {
             // Tree navigation can focus the parent column, so activeIndex isn't enough
             currentSelectedItem = focusAware.focusedItem
         } else {
-            if options.indices.contains(state.activeIndex) {
-                currentSelectedItem = options[state.activeIndex].item
-            } else {
-                currentSelectedItem = nil
-            }
+            currentSelectedItem = state.activeItem
         }
 
         let headerH = headerHeight

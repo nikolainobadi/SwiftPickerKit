@@ -16,13 +16,18 @@ public struct SwiftPicker {
     /// Applies styles, dropping colors when standard output doesn't support them.
     internal let styler: PickerStyler
 
-    internal init(textInput: TextInput, pickerInput: PickerInput, waitForTermination: (() -> Void)?, assumeYes: Bool, theme: PickerTheme, styler: PickerStyler) {
+    /// Whether a one-item selection asks yes/no or shows the list. See
+    /// `init(interruptBehavior:assumeYes:permissionSubmitMode:theme:singleItemMode:)`.
+    internal let singleItemMode: SingleItemSelectionMode
+
+    internal init(textInput: TextInput, pickerInput: PickerInput, waitForTermination: (() -> Void)?, assumeYes: Bool, theme: PickerTheme, styler: PickerStyler, singleItemMode: SingleItemSelectionMode) {
         self.textInput = textInput
         self.pickerInput = pickerInput
         self.waitForTermination = waitForTermination
         self.assumeYes = assumeYes
         self.theme = theme
         self.styler = styler
+        self.singleItemMode = singleItemMode
     }
 }
 
@@ -91,6 +96,27 @@ public extension SwiftPicker {
     ///   - permissionSubmitMode: Whether a permission answer needs Enter or is taken on the keypress
     ///   - theme: The colors for the picker's own chrome; pass `.standard` for the default look
     init(interruptBehavior: PickerInterruptBehavior, assumeYes: Bool, permissionSubmitMode: PermissionSubmitMode, theme: PickerTheme) {
+        self.init(interruptBehavior: interruptBehavior, assumeYes: assumeYes, permissionSubmitMode: permissionSubmitMode, theme: theme, singleItemMode: .confirm)
+    }
+
+    /// Creates a picker that chooses how selections with exactly one item are shown.
+    ///
+    /// With `.confirm`, the default for every other initializer, `singleSelection` and
+    /// `multiSelection` ask a yes/no question about the only item instead of showing a one-row
+    /// list. The question is a permission prompt, so `assumeYes: true` selects the item without
+    /// asking. Pass `.showList` to show the list for one item too. Empty lists never draw a
+    /// picker, whichever mode is set: optional selections return `nil` or `[]`, and required ones
+    /// throw `PickerNoItemsError`.
+    ///
+    /// - Parameters:
+    ///   - interruptBehavior: Whether interrupted prompts finish as cancelled or wait for the host
+    ///     to end the process
+    ///   - assumeYes: Whether permission prompts, including one-item confirmations, are approved
+    ///     without asking
+    ///   - permissionSubmitMode: Whether a permission answer needs Enter or is taken on the keypress
+    ///   - theme: The colors for the picker's own chrome; pass `.standard` for the default look
+    ///   - singleItemMode: Whether a one-item selection asks yes/no or shows the list
+    init(interruptBehavior: PickerInterruptBehavior, assumeYes: Bool, permissionSubmitMode: PermissionSubmitMode, theme: PickerTheme, singleItemMode: SingleItemSelectionMode) {
         let waitForTermination: (() -> Void)? = switch interruptBehavior {
         case .finishAsCancelled: nil
         case .waitForTermination: { SignalHandler.parkUntilTermination() }
@@ -98,7 +124,7 @@ public extension SwiftPicker {
 
         let styler = PickerStyler(colorEnabled: PickerColorSupport.isEnabledForStandardOutput)
 
-        self.init(textInput: DefaultTextInput(permissionSubmitMode: permissionSubmitMode), pickerInput: DefaultPickerInput(), waitForTermination: waitForTermination, assumeYes: assumeYes, theme: theme, styler: styler)
+        self.init(textInput: DefaultTextInput(permissionSubmitMode: permissionSubmitMode), pickerInput: DefaultPickerInput(), waitForTermination: waitForTermination, assumeYes: assumeYes, theme: theme, styler: styler, singleItemMode: singleItemMode)
     }
 }
 

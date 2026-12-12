@@ -27,7 +27,11 @@ struct TwoColumnDynamicDetailRenderer<Item: DisplayablePickerItem>: ContentRende
             row += 1
         }
 
-        let item = state.leftState.options[state.activeIndex].item
+        // No detail column without an active item, e.g. if built with an empty state
+        guard let item = state.activeItem else {
+            return
+        }
+
         let lines = state.detailForItem(item).wrapToWidth(maxWidth: rightWidth)
 
         row = context.listStartRow
