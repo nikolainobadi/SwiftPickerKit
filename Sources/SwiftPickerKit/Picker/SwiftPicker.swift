@@ -16,81 +16,71 @@ public struct SwiftPicker {
     /// Applies styles, dropping colors when standard output doesn't support them.
     internal let styler: PickerStyler
 
-    internal init(textInput: TextInput, pickerInput: PickerInput, waitForTermination: (() -> Void)?, assumeYes: Bool, theme: PickerTheme, styler: PickerStyler) {
+    /// Whether a one-item selection asks yes/no or shows the list. See
+    /// `init(interruptBehavior:assumeYes:permissionSubmitMode:theme:singleItemMode:)`.
+    internal let singleItemMode: SingleItemSelectionMode
+
+    internal init(textInput: TextInput, pickerInput: PickerInput, waitForTermination: (() -> Void)?, assumeYes: Bool, theme: PickerTheme, styler: PickerStyler, singleItemMode: SingleItemSelectionMode) {
         self.textInput = textInput
         self.pickerInput = pickerInput
         self.waitForTermination = waitForTermination
         self.assumeYes = assumeYes
         self.theme = theme
         self.styler = styler
+        self.singleItemMode = singleItemMode
     }
 }
 
 // MARK: - Init
 public extension SwiftPicker {
-    /// Creates a picker whose interrupted prompts finish as if the user quit
-    /// (`PickerInterruptBehavior.finishAsCancelled`).
+    /// Creates a picker whose interrupted prompts finish as if the user quit.
     init() {
         self.init(interruptBehavior: .finishAsCancelled)
     }
 
-    /// Creates a picker with the given response to a prompt interrupted by Ctrl+C or SIGTERM
-    /// while the host keeps running.
-    ///
-    /// Permission prompts are always asked; use `init(interruptBehavior:assumeYes:)` to approve
-    /// them automatically.
-    ///
-    /// - Parameter interruptBehavior: Whether interrupted prompts finish as cancelled or wait for
-    ///   the host to end the process
+    /// Creates a picker with the given interrupt response; permission prompts are always asked.
     init(interruptBehavior: PickerInterruptBehavior) {
         self.init(interruptBehavior: interruptBehavior, assumeYes: false)
     }
 
-    /// Creates a picker with the given interrupt response that can treat every permission prompt
-    /// as approved, as a `--yes` command line flag usually promises.
-    ///
-    /// When `assumeYes` is `true`, `getPermission(prompt:)` returns `true` without printing or
-    /// reading anything, so `requiredPermission` never throws. Text input, secret input,
-    /// selection, and tree navigation still prompt as usual.
-    ///
-    /// - Parameters:
-    ///   - interruptBehavior: Whether interrupted prompts finish as cancelled or wait for the host
-    ///     to end the process
-    ///   - assumeYes: Whether permission prompts are approved without asking
+    /// Creates a picker that can approve every permission prompt, as a `--yes` flag promises.
     init(interruptBehavior: PickerInterruptBehavior, assumeYes: Bool) {
         self.init(interruptBehavior: interruptBehavior, assumeYes: assumeYes, permissionSubmitMode: .requireEnter)
     }
 
-    /// Creates a picker with the given interrupt response, `assumeYes` setting, and way of
-    /// accepting answers to permission prompts.
-    ///
-    /// Pass `.immediate` to take a permission answer as soon as `y` or `n` is pressed, instead of
-    /// waiting for Enter. When `assumeYes` is `true`, permission prompts are never shown, so
-    /// `permissionSubmitMode` has no effect.
-    ///
-    /// - Parameters:
-    ///   - interruptBehavior: Whether interrupted prompts finish as cancelled or wait for the host
-    ///     to end the process
-    ///   - assumeYes: Whether permission prompts are approved without asking
-    ///   - permissionSubmitMode: Whether a permission answer needs Enter or is taken on the keypress
+    /// Creates a picker with the given way of accepting permission answers and the standard theme.
     init(interruptBehavior: PickerInterruptBehavior, assumeYes: Bool, permissionSubmitMode: PermissionSubmitMode) {
         self.init(interruptBehavior: interruptBehavior, assumeYes: assumeYes, permissionSubmitMode: permissionSubmitMode, theme: .standard)
     }
 
-    /// Creates a picker that draws its markers, pointers, gray text, headers, and arrows in
-    /// `theme`'s colors.
+    /// Creates a picker drawn in `theme`'s colors that confirms one-item lists with a yes/no question.
+    init(interruptBehavior: PickerInterruptBehavior, assumeYes: Bool, permissionSubmitMode: PermissionSubmitMode, theme: PickerTheme) {
+        self.init(interruptBehavior: interruptBehavior, assumeYes: assumeYes, permissionSubmitMode: permissionSubmitMode, theme: theme, singleItemMode: .confirm)
+    }
+
+    /// Creates a picker with every option set explicitly.
     ///
-    /// Colors are left out when standard output isn't a terminal, `NO_COLOR` is set to a non-empty
-    /// value, or `TERM` is `dumb`; bold, dim, and underline are still drawn so the active row stays
-    /// visible. Items that conform to `StyledPickerItem` use their own style for their rows.
+    /// - `assumeYes`: `getPermission(prompt:)` returns `true` without printing or reading, so
+    ///   `requiredPermission` never throws and `permissionSubmitMode` has no effect. Text, secret,
+    ///   selection, and tree prompts still ask as usual.
+    /// - `permissionSubmitMode`: `.immediate` takes a permission answer on the `y` or `n` keypress.
+    /// - `theme`: colors are left out when standard output isn't a terminal, `NO_COLOR` is non-empty,
+    ///   or `TERM` is `dumb`; bold, dim, and underline are still drawn. `StyledPickerItem` rows use
+    ///   their own style.
+    /// - `singleItemMode`: `.confirm`, the default for every other initializer, turns a one-item
+    ///   `singleSelection` or `multiSelection` into a permission prompt, so `assumeYes` selects the
+    ///   item. Empty lists never draw a picker: optional selections return `nil` or `[]`, and
+    ///   required ones throw `PickerNoItemsError`.
     ///
     /// - Parameters:
     ///   - interruptBehavior: Whether interrupted prompts finish as cancelled or wait for the host
     ///     to end the process
-    ///   - assumeYes: Whether permission prompts are approved without asking
+    ///   - assumeYes: Whether permission prompts, including one-item confirmations, are approved
+    ///     without asking
     ///   - permissionSubmitMode: Whether a permission answer needs Enter or is taken on the keypress
     ///   - theme: The colors for the picker's own chrome; pass `.standard` for the default look
-    init(interruptBehavior: PickerInterruptBehavior, assumeYes: Bool, permissionSubmitMode: PermissionSubmitMode, theme: PickerTheme) {
+    ///   - singleItemMode: Whether a one-item selection asks yes/no or shows the list
+    init(interruptBehavior: PickerInterruptBehavior, assumeYes: Bool, permissionSubmitMode: PermissionSubmitMode, theme: PickerTheme, singleItemMode: SingleItemSelectionMode) {
         let waitForTermination: (() -> Void)? = switch interruptBehavior {
         case .finishAsCancelled: nil
         case .waitForTermination: { SignalHandler.parkUntilTermination() }
@@ -98,7 +88,7 @@ public extension SwiftPicker {
 
         let styler = PickerStyler(colorEnabled: PickerColorSupport.isEnabledForStandardOutput)
 
-        self.init(textInput: DefaultTextInput(permissionSubmitMode: permissionSubmitMode), pickerInput: DefaultPickerInput(), waitForTermination: waitForTermination, assumeYes: assumeYes, theme: theme, styler: styler)
+        self.init(textInput: DefaultTextInput(permissionSubmitMode: permissionSubmitMode), pickerInput: DefaultPickerInput(), waitForTermination: waitForTermination, assumeYes: assumeYes, theme: theme, styler: styler, singleItemMode: singleItemMode)
     }
 }
 

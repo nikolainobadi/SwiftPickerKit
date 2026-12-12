@@ -92,10 +92,16 @@ swift run SwiftPickerDemo <subcommand>
   - `-r, --required` — Require a selection (throws if none made)
   - `-s, --small` — Use a smaller non-scrolling list
   - `-d, --detail` — Show static detail column
+  - `--empty` — List no items
+  - `--one` — List exactly one item
+  - `--single-item-mode confirm|list` — Ask yes/no for one item (default) or show the list
 
 - **`multi`** — Multi-selection picker
   - `-s, --small` — Use a smaller non-scrolling list
   - `-d, --detail` — Show static detail column
+  - `--empty` — List no items
+  - `--one` — List exactly one item
+  - `--single-item-mode confirm|list` — Ask yes/no for one item (default) or show the list
 
 - **`dynamic`** — Dynamic two-column detail picker
   - `-s, --small` — Use a smaller list
@@ -162,6 +168,14 @@ let selected = picker.multiSelection(
 )
 
 print("Selected \(selected.count) items")
+```
+
+### Empty and One-Item Lists
+
+An empty list never draws a picker: `singleSelection` returns `nil`, `multiSelection` returns `[]`, and required selections throw `PickerNoItemsError`. With exactly one item, `SwiftPicker` asks `Select "<item>"?` instead of showing a one-row list; with `assumeYes: true` the item is selected without asking. To always show the list, pass `.showList`:
+
+```swift
+let picker = SwiftPicker(interruptBehavior: .finishAsCancelled, assumeYes: false, permissionSubmitMode: .requireEnter, theme: .standard, singleItemMode: .showList)
 ```
 
 ### Interrupt Handling

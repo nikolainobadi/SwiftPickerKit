@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `SingleItemSelectionMode` chooses how `SwiftPicker` handles a selection with exactly one item: `.confirm` (the default) asks `Select "<item>"?` instead of drawing a one-row list, and `.showList` shows the list as before. Pass it through the new `SwiftPicker(interruptBehavior:assumeYes:permissionSubmitMode:theme:singleItemMode:)`; existing initializers use `.confirm`
+- `PickerNoItemsError` is thrown when a required selection is given an empty list
+
+### Changed
+- `SwiftPicker` selections with one item now ask a yes/no question by default: yes returns the item, no returns `nil` or `[]` (or throws `SwiftPickerError.selectionCancelled` from `requiredSingleSelection`). The question includes the layout's detail text and goes through `getPermission(prompt:)`, so with `assumeYes: true` the only item is selected without asking. Pass `.showList` to keep the previous behavior. Mocks and `NonInteractivePicker` are unchanged
+- `requiredSingleSelection`, including its `flagHint:` overload, and `requiredMultiSelection(prompt:items:flagHint:)` throw `PickerNoItemsError` for an empty list on every conformer, mocks included, instead of prompting
+
+### Fixed
+- `singleSelection` and `multiSelection` with an empty list return `nil` or `[]` without drawing; previously pressing Enter, or any two-column dynamic layout, crashed and left the terminal in the alternate screen
+
 ## [0.15.2] - 2026-11-27
 
 ### Added

@@ -3,8 +3,10 @@ struct TwoColumnDynamicDetailSingleBehavior<Item: DisplayablePickerItem>: Select
     func handleSpecialChar(char: SpecialChar, state: TwoColumnDynamicDetailState<Item>) -> SelectionOutcome<Item> {
         switch char {
         case .enter:
-            let item = state.leftState.options[state.activeIndex].item
-            
+            guard let item = state.activeItem else {
+                return .continueLoop
+            }
+
             return .finishSingle(item)
         case .quit:
             return .finishSingle(nil)

@@ -36,8 +36,9 @@ Interactive terminal-based picker library for macOS with single-selection, multi
 - **Custom items:** Conform to `DisplayablePickerItem` (just `displayName: String`)
 - **Colors:** Conform items to `StyledPickerItem` (`displayStyle: PickerTextStyle?`) to color rows, or to `SegmentedPickerItem` (`displaySegments: [PickerTextSegment]`) for several styles in one row; pass a `PickerTheme` to `SwiftPicker(interruptBehavior:assumeYes:permissionSubmitMode:theme:)` to recolor the chrome. `NO_COLOR`/`TERM=dumb` drop colors but keep underline. See `PickerApi.md`.
 - **Tree items:** Conform to `TreeNodePickerItem` for hierarchical navigation; use `FileSystemNode` for filesystem browsing
+- **Empty and one-item lists:** Empty lists draw nothing — optional selections return `nil`/`[]`, required ones throw `PickerNoItemsError` (all conformers). With one item, `SwiftPicker` asks `Select "<item>"?` instead of listing (`assumeYes` selects it silently); pass `singleItemMode: .showList` to `SwiftPicker(interruptBehavior:assumeYes:permissionSubmitMode:theme:singleItemMode:)` to list it. See `PickerApi.md`
 - **Named flags:** `flagHint:` overloads of the `required*` methods report which CLI flag supplies a value instead of prompting for it
-- **Errors:** `SwiftPickerError.selectionCancelled` (user quit), `.inputRequired` (empty text input); `PickerRequirementError` from the `flagHint:` overloads; `PickerInterruptedError` for interrupted required selections or secret input on `SwiftPicker` when the host keeps running and the picker uses `.finishAsCancelled`
+- **Errors:** `SwiftPickerError.selectionCancelled` (user quit), `.inputRequired` (empty text input); `PickerRequirementError` from the `flagHint:` overloads; `PickerNoItemsError` from required selections given an empty list; `PickerInterruptedError` for interrupted required selections or secret input on `SwiftPicker` when the host keeps running and the picker uses `.finishAsCancelled`
 
 ### Testing
 - **Import:** `import SwiftPickerTesting` also exposes the public `SwiftPickerKit` API; a separate `import SwiftPickerKit` is unnecessary for public picker types.

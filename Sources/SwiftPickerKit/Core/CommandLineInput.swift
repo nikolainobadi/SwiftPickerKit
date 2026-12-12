@@ -50,8 +50,6 @@ public extension CommandLineInput {
     }
 
     /// Convenience overload of `getRequiredInput(prompt:)` with unlabeled prompt parameter.
-    ///
-    /// - Throws: `SwiftPickerError.inputRequired` if input is empty
     func getRequiredInput(_ prompt: String) throws -> String {
         return try getRequiredInput(prompt: prompt)
     }
@@ -64,8 +62,7 @@ public extension CommandLineInput {
     /// Prompts for a secret like `getSecretInput(prompt:)` and throws if the answer is empty.
     ///
     /// - Parameter prompt: The prompt text to display
-    /// - Throws: `PickerInterruptedError` if a `SwiftPicker` prompt is ended by Ctrl+C or SIGTERM
-    ///   while the host keeps running; otherwise `SwiftPickerError.inputRequired` if input is empty
+    /// - Throws: `PickerInterruptedError` if interrupted; otherwise `SwiftPickerError.inputRequired`
     /// - Returns: The user's input (guaranteed non-empty)
     func getRequiredSecretInput(prompt: String) throws -> String {
         let input = getSecretInput(prompt: prompt)
@@ -80,9 +77,6 @@ public extension CommandLineInput {
     }
 
     /// Convenience overload of `getRequiredSecretInput(prompt:)` with unlabeled prompt parameter.
-    ///
-    /// - Throws: `PickerInterruptedError` if interrupted while the host keeps running;
-    ///   otherwise `SwiftPickerError.inputRequired` if input is empty
     func getRequiredSecretInput(_ prompt: String) throws -> String {
         return try getRequiredSecretInput(prompt: prompt)
     }

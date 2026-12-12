@@ -8,7 +8,6 @@ public struct TreeNode<T>: TreeNodePickerItem, StyledPickerItem {
     public let isSelectable: Bool
     private let childrenLoader: () -> [TreeNode<T>]
 
-    // Lazy caching
     private var cachedChildren: [TreeNode<T>]?
     public var hasChildren: Bool { cachedChildren?.isEmpty == false || _hasChildren }
 

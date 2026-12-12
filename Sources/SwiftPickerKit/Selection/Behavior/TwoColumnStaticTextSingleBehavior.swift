@@ -2,9 +2,10 @@ struct TwoColumnStaticTextSingleBehavior<Item: DisplayablePickerItem>: Selection
     func handleSpecialChar(char: SpecialChar, state: TwoColumnStaticTextState<Item>) -> SelectionOutcome<Item> {
         switch char {
         case .enter:
-            let left = state.leftState
-            let item = left.options[left.activeIndex].item
-            
+            guard let item = state.activeItem else {
+                return .continueLoop
+            }
+
             return .finishSingle(item)
         case .quit:
             return .finishSingle(nil)

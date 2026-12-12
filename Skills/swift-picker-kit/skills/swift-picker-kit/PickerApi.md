@@ -303,16 +303,37 @@ public protocol CommandLineSelection {
 |--------|---------|-------------|
 | `singleSelection(prompt:items:layout:newScreen:showSelectedItemText:)` | `Item?` | User picks one item; `nil` if cancelled (quit key) |
 | `singleSelection(_:items:layout:newScreen:showSelectedItemText:)` | `Item?` | Convenience with unlabeled prompt |
-| `requiredSingleSelection(prompt:items:layout:newScreen:showSelectedItemText:) throws` | `Item` | Throws `.selectionCancelled` if user quits |
+| `requiredSingleSelection(prompt:items:layout:newScreen:showSelectedItemText:) throws` | `Item` | Throws `.selectionCancelled` if user quits; `PickerNoItemsError` if `items` is empty |
 | `requiredSingleSelection(_:items:layout:newScreen:showSelectedItemText:) throws` | `Item` | Convenience with unlabeled prompt |
 | `multiSelection(prompt:items:layout:newScreen:showSelectedItemText:)` | `[Item]` | User toggles items with space, confirms with enter; empty array if cancelled |
 | `multiSelection(_:items:layout:newScreen:showSelectedItemText:)` | `[Item]` | Convenience with unlabeled prompt |
-| `requiredSingleSelection(prompt:items:flagHint:layout:newScreen:showSelectedItemText:) throws` | `Item` | Throws `PickerRequirementError.missingSelection` naming the CLI flag that supplies the choice |
-| `requiredMultiSelection(prompt:items:flagHint:layout:newScreen:showSelectedItemText:) throws` | `[Item]` | Throws `PickerRequirementError.missingSelection` when the result is empty |
+| `requiredSingleSelection(prompt:items:flagHint:layout:newScreen:showSelectedItemText:) throws` | `Item` | Throws `PickerRequirementError.missingSelection` naming the CLI flag that supplies the choice; `PickerNoItemsError` if `items` is empty |
+| `requiredMultiSelection(prompt:items:flagHint:layout:newScreen:showSelectedItemText:) throws` | `[Item]` | Throws `PickerRequirementError.missingSelection` when the result is empty; `PickerNoItemsError` if `items` is empty |
 
 For `SwiftPicker` using `.finishAsCancelled`, required selection methods also throw
 `PickerInterruptedError` when SIGINT or SIGTERM ends the prompt and the host keeps running.
 This includes both `requiredSingleSelection` forms and the `flagHint:` single/multi variants.
+
+### Empty and One-Item Lists
+
+| Items | `singleSelection` | `requiredSingleSelection` | `multiSelection` |
+|-------|-------------------|---------------------------|------------------|
+| 0 | `nil`, nothing drawn | throws `PickerNoItemsError` | `[]`, nothing drawn |
+| 1, `.confirm` (default) | yes/no prompt: yes → item, no → `nil` | no → throws `.selectionCancelled` (or `PickerInterruptedError`) | yes → `[item]`, no → `[]` |
+| 1, `.showList` | the picker list | the picker list | the picker list |
+| 2+ | the picker list | the picker list | the picker list |
+
+- `SingleItemSelectionMode` is set on `SwiftPicker` only (see `init(...singleItemMode:)` below).
+  `MockSwiftPicker`, `ScriptedPicker`, and `NonInteractivePicker` never ask the yes/no question;
+  they answer one-item lists like longer ones.
+- The empty-list check for the `required*` methods lives in the protocol extensions, so every
+  conformer throws `PickerNoItemsError`, mocks included. `PickerNoItemsError` is checked before
+  any prompt, so the `flagHint:` variants report it instead of "pass --flag".
+- The yes/no prompt is the caller's prompt without a trailing `:`, then the layout's detail text
+  (`twoColumnStatic`'s text or `twoColumnDynamic`'s text for the item), then `Select "<displayName>"?`.
+- It is a permission prompt: `assumeYes: true` selects the only item without asking, and
+  `PermissionSubmitMode` decides whether the answer needs Enter. An interrupted `.immediate` answer
+  is a no, so `requiredSingleSelection` throws `PickerInterruptedError`.
 
 ### Default Parameter Values
 
@@ -494,6 +515,26 @@ does not, so it prints its case name.
 
 ---
 
+## Struct: PickerNoItemsError
+
+Thrown when a required selection is given an empty list, so there is nothing to choose.
+
+```swift
+public struct PickerNoItemsError: Error, Equatable, LocalizedError {
+    public let prompt: String
+    public init(prompt: String)
+    public var errorDescription: String? { get }
+}
+```
+
+The localized message is `No options available for "<prompt>".`. It is thrown, without prompting,
+by both `requiredSingleSelection` forms and the `flagHint:` variants of `requiredSingleSelection`
+and `requiredMultiSelection`, on every conformer. The optional `singleSelection` and
+`multiSelection` return `nil` or `[]` for an empty list instead. A separate type, like
+`PickerInterruptedError`, so `SwiftPickerError` gains no case that would break exhaustive `switch`es.
+
+---
+
 ## Struct: PickerInterruptedError
 
 A separate error for a required selection or secret input ended by SIGINT (Ctrl+C) or SIGTERM while the host
@@ -625,6 +666,7 @@ public struct SwiftPicker {
     public init(interruptBehavior: PickerInterruptBehavior, assumeYes: Bool)
     public init(interruptBehavior: PickerInterruptBehavior, assumeYes: Bool, permissionSubmitMode: PermissionSubmitMode)
     public init(interruptBehavior: PickerInterruptBehavior, assumeYes: Bool, permissionSubmitMode: PermissionSubmitMode, theme: PickerTheme)
+    public init(interruptBehavior: PickerInterruptBehavior, assumeYes: Bool, permissionSubmitMode: PermissionSubmitMode, theme: PickerTheme, singleItemMode: SingleItemSelectionMode)
 }
 ```
 
@@ -637,14 +679,32 @@ public struct SwiftPicker {
 | `init(interruptBehavior:assumeYes:)` | Same as above; when `assumeYes` is `true`, permission prompts are approved without asking |
 | `init(interruptBehavior:assumeYes:permissionSubmitMode:)` | Also chooses whether permission answers require Enter or are accepted immediately; all three arguments are required |
 | `init(interruptBehavior:assumeYes:permissionSubmitMode:theme:)` | Also chooses the `PickerTheme` for the picker's chrome; all four arguments are required |
+| `init(interruptBehavior:assumeYes:permissionSubmitMode:theme:singleItemMode:)` | Also chooses how one-item selections are handled; all five arguments are required |
 
-All initializers without `permissionSubmitMode:` use `.requireEnter`. All initializers without `theme:` use `PickerTheme.standard`.
+All initializers without `permissionSubmitMode:` use `.requireEnter`. All initializers without `theme:` use `PickerTheme.standard`. All initializers without `singleItemMode:` use `.confirm`.
+
+### Enum: SingleItemSelectionMode
+
+```swift
+public enum SingleItemSelectionMode: Sendable {
+    case confirm
+    case showList
+}
+```
+
+| Case | Behavior |
+|------|----------|
+| `confirm` | Default. `singleSelection` and `multiSelection` with exactly one item ask `Select "<item>"?` instead of drawing a one-row list. Yes selects the item; no returns `nil` or `[]` |
+| `showList` | Shows the picker list for one item too (the behavior before this mode existed) |
+
+Empty lists never draw a picker, whichever mode is set. See **Empty and One-Item Lists** under `CommandLineSelection`.
 
 ### Assume Yes
 
 With `assumeYes: true`, `getPermission(prompt:)` returns `true` silently — nothing is printed or read —
-so `requiredPermission(prompt:)` and `requiredPermission(prompt:flagHint:)` never throw. Text input,
-secret input, selection, and tree navigation still prompt. Use it to honor a `--yes` flag in a
+so `requiredPermission(prompt:)` and `requiredPermission(prompt:flagHint:)` never throw. It also
+approves the yes/no question for a one-item selection under `.confirm`, selecting the only item
+without asking. Text input, secret input, other selections, and tree navigation still prompt. Use it to honor a `--yes` flag in a
 terminal; `NonInteractivePicker(assumeYes:)` covers scripted runs. `permissionSubmitMode` has no
 effect when `assumeYes` is `true`.
 

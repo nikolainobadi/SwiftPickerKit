@@ -68,6 +68,8 @@ open class MockSwiftPicker {
 - **Tree navigation depth limit** — Resolves at most one level of children (root → child). Subclass `MockSwiftPicker` for deeper trees.
 - **Multi-selection order** — Returns items in the order of `selectedIndices`, not item array order. Out-of-bounds indices are silently dropped.
 - **Cancellation is not interruption** — `.none` responses exercise ordinary cancellation or missing-selection errors. Required selection extensions detect `PickerInterruptedError` only for a `SwiftPicker` receiver, so mocks (including `ScriptedPicker` results) and `NonInteractivePicker` do not simulate signal interruption.
+- **No one-item confirmation** — Mocks, `ScriptedPicker`, and `NonInteractivePicker` never ask `SwiftPicker`'s yes/no question for a one-item list (`SingleItemSelectionMode`); they resolve one item like any other list and record no permission prompt for it.
+- **Empty lists still throw** — Required selections given an empty `items` array throw `PickerNoItemsError` before consulting any configured result, because the check lives in the protocol extensions; optional selections return `nil` or `[]`.
 - **Open for subclassing** — Override methods for custom test double behavior.
 
 ---

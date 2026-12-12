@@ -28,6 +28,20 @@ func installIgnoringHostHandler(for signalNumber: Int32) {
     sigaction(signalNumber, &action, nil)
 }
 
+/// Runs `body` with SIGINT ignored by the "host", so a delivered interrupt stops at the
+/// picker's cleanup instead of reaching the test runner. Use inside a `.signalState` suite.
+func withIgnoredInterrupts(_ body: () -> Void) {
+    withPreservedSignalHandlers {
+        installIgnoringHostHandler(for: SIGINT)
+        body()
+    }
+}
+
+/// Delivers SIGINT through `SignalHandler.handle`, as a Ctrl+C during a prompt would.
+func deliverInterrupt() {
+    SignalHandler.handle(signal: SIGINT, info: nil, context: nil)
+}
+
 /// The raw address of the handler currently installed for `signalNumber`.
 func currentHandlerAddress(for signalNumber: Int32) -> Int {
     var action = sigaction()

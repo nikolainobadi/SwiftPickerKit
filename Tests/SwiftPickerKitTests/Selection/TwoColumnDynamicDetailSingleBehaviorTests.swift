@@ -51,6 +51,20 @@ struct TwoColumnDynamicDetailSingleBehaviorTests {
     }
 }
 
+// MARK: - Empty State
+extension TwoColumnDynamicDetailSingleBehaviorTests {
+    @Test
+    func `Enter with no options continues instead of crashing`() {
+        let (sut, state) = makeSUT(items: [])
+
+        let result = sut.handleSpecialChar(char: .enter, state: state)
+
+        if case .continueLoop = result {} else {
+            Issue.record("Expected continueLoop on enter with no options")
+        }
+    }
+}
+
 // MARK: - SUT
 private extension TwoColumnDynamicDetailSingleBehaviorTests {
     func makeSUT(items: [TestItem] = [TestFactory.makeItem(name: "Item")], activeIndex: Int = 0) -> (TwoColumnDynamicDetailSingleBehavior<TestItem>, TwoColumnDynamicDetailState<TestItem>) {

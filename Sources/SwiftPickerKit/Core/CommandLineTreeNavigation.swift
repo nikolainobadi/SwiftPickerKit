@@ -47,8 +47,7 @@ public extension CommandLineTreeNavigation {
     ///   - root: The root container wrapping initial tree items
     ///   - showPromptText: If `true`, displays the prompt text
     ///   - showSelectedItemText: If `true`, shows selected item text in the header
-    /// - Throws: `PickerInterruptedError` if a `SwiftPicker` prompt is ended by Ctrl+C or SIGTERM
-    ///   while the host keeps running; otherwise `SwiftPickerError.selectionCancelled` if cancelled
+    /// - Throws: `PickerInterruptedError` if interrupted; otherwise `SwiftPickerError.selectionCancelled`
     /// - Returns: The selected item
     func requiredTreeNavigation<Item: TreeNodePickerItem>(prompt: String, root: TreeNavigationRoot<Item>, showPromptText: Bool = true, showSelectedItemText: Bool = true) throws -> Item {
         guard let selection = treeNavigation(prompt: prompt, root: root, showPromptText: showPromptText, showSelectedItemText: showSelectedItemText) else {

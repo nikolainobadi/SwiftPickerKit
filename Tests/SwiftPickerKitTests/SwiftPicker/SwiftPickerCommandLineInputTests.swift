@@ -137,23 +137,7 @@ extension SwiftPickerCommandLineInputTests {
 private extension SwiftPickerCommandLineInputTests {
     func makeSUT(inputResponses: [String] = [], secretResponses: [String] = [], onSecretRead: @escaping () -> Void = {}, waitForTermination: (() -> Void)? = nil) -> (SwiftPicker, MockTextInput) {
         let textInput = MockTextInput(inputResponses: inputResponses, secretResponses: secretResponses, onSecretRead: onSecretRead)
-        let sut = SwiftPicker(textInput: textInput, pickerInput: MockPickerInput(), waitForTermination: waitForTermination, assumeYes: false, theme: .standard, styler: PickerStyler(colorEnabled: true))
+        let sut = SwiftPicker(textInput: textInput, pickerInput: MockPickerInput(), waitForTermination: waitForTermination, assumeYes: false, theme: .standard, styler: PickerStyler(colorEnabled: true), singleItemMode: .showList)
         return (sut, textInput)
-    }
-}
-
-// MARK: - Helpers
-private extension SwiftPickerCommandLineInputTests {
-    /// Runs `body` with SIGINT ignored by the "host", so a delivered interrupt stops at the
-    /// picker's cleanup instead of reaching the test runner.
-    func withIgnoredInterrupts(_ body: () -> Void) {
-        withPreservedSignalHandlers {
-            installIgnoringHostHandler(for: SIGINT)
-            body()
-        }
-    }
-
-    func deliverInterrupt() {
-        SignalHandler.handle(signal: SIGINT, info: nil, context: nil)
     }
 }

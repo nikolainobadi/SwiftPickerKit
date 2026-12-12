@@ -39,8 +39,6 @@ public extension CommandLinePermission {
     }
 
     /// Convenience overload of `requiredPermission(prompt:)` with unlabeled prompt parameter.
-    ///
-    /// - Throws: `SwiftPickerError.selectionCancelled` if the user denies permission
     func requiredPermission(_ prompt: String) throws {
         try requiredPermission(prompt: prompt)
     }
