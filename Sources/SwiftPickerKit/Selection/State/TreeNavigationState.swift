@@ -58,7 +58,6 @@ extension TreeNavigationState {
             return false
         }
 
-        // When using a named root wrapper, treat the root level as the upper bound.
         if rootDisplayName != nil, parent.index == 0, levels.count <= 2 {
             return false
         }
@@ -91,7 +90,6 @@ extension TreeNavigationState {
 
         let candidateIndex = levels.count - 2
 
-        // When hiding the root, suppress showing/navigating the root level.
         if hideRootLevel && candidateIndex == 0 {
             return nil
         }
@@ -99,7 +97,7 @@ extension TreeNavigationState {
         return (candidateIndex, levels[candidateIndex])
     }
 
-    /// The deepest level; an empty level if the stack is somehow empty.
+    /// The deepest level.
     var currentLevelInfo: (index: Int, level: Level) {
         guard !levels.isEmpty else {
             return (0, Level(items: [], activeIndex: 0))
@@ -237,12 +235,10 @@ extension TreeNavigationState {
             return
         }
 
-        // If the only parent is the hidden root, do not ascend.
         if hideRootLevel && levels.count == 2 {
             return
         }
 
-        // When using a named root wrapper, do not ascend past the root contents.
         if rootDisplayName != nil && levels.count == 2 {
             return
         }
@@ -449,7 +445,6 @@ private extension TreeNavigationState {
         if levels.isEmpty {
             levels = [newLevel]
         } else {
-            // Keep existing ancestor levels intact and add/replace the child level.
             levels.append(newLevel)
         }
 

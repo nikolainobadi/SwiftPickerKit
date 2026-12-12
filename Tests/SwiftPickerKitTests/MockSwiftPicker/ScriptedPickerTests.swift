@@ -156,13 +156,8 @@ extension ScriptedPickerTests {
 
 // MARK: - Default Agreement Tests
 extension ScriptedPickerTests {
-    // ScriptedPicker.make passes the fallbacks as literals rather than letting the Mock*Result
-    // initializers supply them, so the same four values are declared in two places. This pins that
-    // they agree: change a Mock*Result default without changing ScriptedPicker and this fails.
-    //
-    // This is the one call site in the suite that deliberately relies on default arguments. Naming
-    // them here would compare the literals against themselves and detect nothing, which is exactly
-    // the bug this test exists to catch.
+    // ScriptedPicker.make repeats the Mock*Result fallbacks as literals; this fails if they drift.
+    // It relies on default arguments on purpose: naming them would compare the literals to themselves.
     @Test
     func `Scripted fallbacks match the mock's own defaults`() {
         let items = ["red", "blue"]

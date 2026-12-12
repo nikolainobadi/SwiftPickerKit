@@ -22,8 +22,7 @@ enum SignalHandler {
         interruptReceived = 0
         isHandlerSet = true
 
-        // SA_SIGINFO so a host handler that also uses it can be chained with the real
-        // siginfo and context
+        // SA_SIGINFO so a host SA_SIGINFO handler can be chained with the real siginfo
         var action = sigaction()
         action.__sigaction_u.__sa_sigaction = signalHandler
         sigemptyset(&action.sa_mask)
@@ -50,10 +49,7 @@ enum SignalHandler {
     /// Separate from the C handler so tests can drive it without real signals, which an attached
     /// debugger would intercept.
     ///
-    /// - Parameters:
-    ///   - signal: The signal number.
-    ///   - info: Passed through to a chained `SA_SIGINFO` host handler.
-    ///   - context: Passed through to a chained `SA_SIGINFO` host handler.
+    /// `info` and `context` are passed through to a chained `SA_SIGINFO` host handler.
     static func handle(signal: Int32, info: UnsafeMutablePointer<__siginfo>?, context: UnsafeMutableRawPointer?) {
         globalCleanupHandler?()
         interruptReceived = 1
@@ -62,10 +58,8 @@ enum SignalHandler {
 
         switch forwarding(for: previousAction) {
         case .reraiseDefault:
-            // Process-directed rather than `raise`: thread-directed signals are unsupported on
-            // GCD worker threads, where a picker called from async code may be running. The
-            // signal stays blocked on this thread until the handler returns, then the default
-            // action runs.
+            // Not `raise`: thread-directed signals are unsupported on GCD worker threads, where
+            // async callers may run us. The default action runs once this handler returns.
             sigaction(signal, &previousAction, nil)
             kill(getpid(), signal)
         case .leaveToHost:

@@ -26,8 +26,7 @@ extension HiddenLineReader {
     ///
     /// - Returns: The line, or `nil` at end of input or when the read was interrupted
     func readLine() -> String? {
-        // Handlers go in before echo goes off, so there's no window where a signal finds echo
-        // disabled with nothing set up to restore it
+        // Handlers first, so no signal can find echo off with nothing set up to restore it
         SignalHandler.setupSignalHandlers { [echo] in
             echo.restore()
         }

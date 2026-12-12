@@ -292,9 +292,7 @@ extension SwiftPickerCommandLineSelectionTests {
         }
     }
 
-    // A .requireEnter permission read installs no signal handlers, so an interrupt there is not
-    // recorded and a denied answer reads as an ordinary cancel. An interrupt left over from an
-    // earlier prompt must not be reported for it either.
+    // A .requireEnter read installs no handlers, so a stale interrupt must not be reported for it
     @Test
     func `Line-read confirm prompt ignores an interrupt from an earlier prompt`() {
         withIgnoredInterrupts {

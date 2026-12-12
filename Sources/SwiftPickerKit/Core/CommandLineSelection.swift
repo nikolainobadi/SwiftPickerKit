@@ -41,9 +41,8 @@ public extension CommandLineSelection {
 
     /// Displays a single-selection picker and throws if nothing is selected.
     ///
-    /// - Throws: `PickerNoItemsError` if `items` is empty, without prompting;
-    ///   `PickerInterruptedError` if a `SwiftPicker` prompt is ended by Ctrl+C or SIGTERM while
-    ///   the host keeps running; otherwise `SwiftPickerError.selectionCancelled` if cancelled
+    /// - Throws: `PickerNoItemsError` if `items` is empty; `PickerInterruptedError` if interrupted;
+    ///   otherwise `SwiftPickerError.selectionCancelled`
     /// - Returns: The selected item
     func requiredSingleSelection<Item: DisplayablePickerItem>(prompt: String, items: [Item], layout: PickerLayout<Item>, newScreen: Bool, showSelectedItemText: Bool) throws -> Item {
         guard !items.isEmpty else {
@@ -60,11 +59,7 @@ public extension CommandLineSelection {
         return value
     }
 
-    /// Convenience overload of `requiredSingleSelection(prompt:items:layout:newScreen:showSelectedItemText:)`
-    /// with default parameter values and unlabeled prompt.
-    ///
-    /// - Throws: `PickerNoItemsError` if `items` is empty; `PickerInterruptedError` if interrupted
-    ///   while the host keeps running; otherwise `SwiftPickerError.selectionCancelled` if cancelled
+    /// Convenience overload of `requiredSingleSelection(prompt:items:layout:newScreen:showSelectedItemText:)`.
     func requiredSingleSelection<Item: DisplayablePickerItem>(_ prompt: String, items: [Item], layout: PickerLayout<Item> = .singleColumn, newScreen: Bool = true, showSelectedItemText: Bool = true) throws -> Item {
         return try requiredSingleSelection(prompt: prompt, items: items, layout: layout, newScreen: newScreen, showSelectedItemText: showSelectedItemText)
     }

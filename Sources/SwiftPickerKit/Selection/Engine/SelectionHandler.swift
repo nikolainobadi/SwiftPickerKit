@@ -71,9 +71,8 @@ extension SelectionHandler {
         renderFrame()
 
         while true {
-            // A host that handles SIGINT/SIGTERM itself keeps the process running after the
-            // terminal is restored; stop drawing, wait for the host if asked to, and otherwise
-            // finish as if the user had quit
+            // The host handled the signal and kept running: stop drawing, wait for the host if
+            // asked to, otherwise finish as if the user quit
             if SignalHandler.wasInterrupted {
                 waitForTermination?()
                 return behavior.handleSpecialChar(char: .quit, state: state)
