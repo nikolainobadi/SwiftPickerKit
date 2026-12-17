@@ -12,7 +12,7 @@ struct TwoColumnStaticTextMultiBehavior<Item: DisplayablePickerItem>: SelectionB
             
             return .continueLoop
         case .quit:
-            return .finishMulti([])
+            return .finishMulti(nil)
         case .backspace:
             return .continueLoop
         }

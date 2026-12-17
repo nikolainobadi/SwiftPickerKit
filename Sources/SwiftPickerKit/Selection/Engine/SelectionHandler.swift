@@ -224,7 +224,8 @@ enum SelectionOutcome<Item> {
     /// `nil` when the user cancelled.
     case finishSingle(Item?)
 
-    case finishMulti([Item])
+    /// `nil` when the user cancelled; empty when they confirmed with nothing checked.
+    case finishMulti([Item]?)
 }
 
 /// Draws a picker layout's item list, limited to the visible slice in `ScrollRenderContext`.

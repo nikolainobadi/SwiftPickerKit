@@ -66,12 +66,13 @@ swift run SwiftPickerDemo single --required --small
 Test multi-selection mode (checkbox-style).
 
 ```bash
-swift run SwiftPickerDemo multi [--small] [--detail]
+swift run SwiftPickerDemo multi [--small] [--detail] [--prechecked]
 ```
 
 **Options:**
 - `-s, --small` — Use a smaller list
 - `-d, --detail` — Show static detail column
+- `-p, --prechecked` — Start with a few items checked, as when editing an earlier choice. Cancelling and unchecking everything print different messages. Always shows the list, so `--single-item-mode` has no effect
 
 **Examples:**
 ```bash
@@ -80,6 +81,9 @@ swift run SwiftPickerDemo multi
 
 # With static detail panel
 swift run SwiftPickerDemo multi --detail
+
+# Edit an earlier choice
+swift run SwiftPickerDemo multi --prechecked
 ```
 
 #### `dynamic` — Dynamic Detail Column

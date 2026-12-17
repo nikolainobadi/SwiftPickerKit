@@ -65,6 +65,11 @@ public extension NonInteractivePicker {
     func multiSelection<Item: DisplayablePickerItem>(prompt: String, items: [Item], layout: PickerLayout<Item>, newScreen: Bool, showSelectedItemText: Bool) -> [Item] {
         return []
     }
+
+    /// Returns `nil`, so callers editing an earlier choice keep it.
+    func multiSelection<Item: DisplayablePickerItem>(prompt: String, items: [Item], initiallySelected: (Item) -> Bool, layout: PickerLayout<Item>, newScreen: Bool, showSelectedItemText: Bool) -> [Item]? {
+        return nil
+    }
 }
 
 // MARK: - CommandLineTreeNavigation

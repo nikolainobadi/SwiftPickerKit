@@ -55,6 +55,13 @@ struct NonInteractivePickerTests {
     }
 
     @Test
+    func `Editing an earlier selection resolves to no answer`() {
+        let sut = makeSUT(assumeYes: true)
+
+        #expect(sut.multiSelection(prompt: "Choose targets", items: makeItems(), initiallySelected: { _ in true }) == nil)
+    }
+
+    @Test
     func `Navigating a tree resolves to nothing`() {
         let sut = makeSUT()
 

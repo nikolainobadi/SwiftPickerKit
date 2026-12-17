@@ -69,7 +69,8 @@ public extension SwiftPicker {
     ///   their own style.
     /// - `singleItemMode`: `.confirm`, the default for every other initializer, turns a one-item
     ///   `singleSelection` or `multiSelection` into a permission prompt, so `assumeYes` selects the
-    ///   item. Empty lists never draw a picker: optional selections return `nil` or `[]`, and
+    ///   item. The `multiSelection` overload with `initiallySelected:` ignores both settings and
+    ///   always shows the list. Empty lists never draw a picker: optional selections return `nil` or `[]`, and
     ///   required ones throw `PickerNoItemsError`.
     ///
     /// - Parameters:

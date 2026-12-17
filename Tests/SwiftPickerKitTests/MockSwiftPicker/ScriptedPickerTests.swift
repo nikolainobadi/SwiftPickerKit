@@ -97,6 +97,20 @@ extension ScriptedPickerTests {
     }
 }
 
+// MARK: - Initially Selected Items Tests
+extension ScriptedPickerTests {
+    @Test
+    func `Both multi selection overloads answer from one queue`() {
+        let items = ["red", "blue"]
+        let sut = makeSUT(multis: [.indices([0]), .indices([1]), .cancelled])
+
+        #expect(multiSelection(on: sut, items: items) == ["red"])
+        #expect(sut.multiSelection(prompt: "Edit", items: items, initiallySelected: { _ in false }) == ["blue"])
+        #expect(sut.multiSelection(prompt: "Edit", items: items, initiallySelected: { _ in false }) == nil)
+        #expect(sut.multiSelection(prompt: "Edit", items: items, initiallySelected: { _ in true }) == [])
+    }
+}
+
 // MARK: - Tree Navigation Tests
 extension ScriptedPickerTests {
     @Test

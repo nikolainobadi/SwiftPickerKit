@@ -41,7 +41,7 @@ struct SelectionStateTests {
     func `Guides multi selection completion`() {
         let (sut, _) = makeSUT(isSingleSelection: false)
 
-        #expect(sut.bottomLineText == "Select multiple items with 'spacebar'. Tap 'enter' to finish.")
+        #expect(sut.bottomLineText == "Toggle items with 'spacebar'. Tap 'enter' to finish. Type 'q' to quit.")
     }
 
     @Test

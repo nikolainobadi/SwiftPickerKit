@@ -11,7 +11,7 @@ struct MultiSelectionBehavior<Item: DisplayablePickerItem>: SelectionBehavior {
             state.toggleSelection(at: state.activeIndex)
             return .continueLoop
         case .quit:
-            return .finishMulti([])
+            return .finishMulti(nil)
         case .backspace:
             return .continueLoop
         }

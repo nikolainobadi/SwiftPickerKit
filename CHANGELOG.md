@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `multiSelection(prompt:items:initiallySelected:layout:newScreen:showSelectedItemText:)` opens a multi-selection list with some items already checked. It returns `[]` when the user confirms with nothing checked, and `nil` when they cancel, the prompt is interrupted while the host keeps running, or `items` is empty. It always shows the list for one item, ignoring `SingleItemSelectionMode` and `assumeYes`. `NonInteractivePicker` returns `nil`
+- `MockMultiSelectionOutcome.cancelled` and `wasCancelled` simulate quitting a multi-selection, and `MockSwiftPicker.capturedInitialSelections` records which items started checked
+- The `multi` demo command accepts `--prechecked`
+
+### Changed
+- **Breaking for custom `CommandLineSelection` conformers:** they must implement the new `multiSelection` requirement. Subclasses of `MockSwiftPicker` inherit it
+- The multi-selection footer now mentions `q`: `Toggle items with 'spacebar'. Tap 'enter' to finish. Type 'q' to quit.`
+
 ## [0.16.0] - 2026-12-12
 
 ### Added

@@ -17,8 +17,11 @@ open class MockSwiftPicker {
     public private(set) var capturedPermissionPrompts: [String] = []
     /// Prompts passed to `singleSelection`, in call order.
     public private(set) var capturedSingleSelectionPrompts: [String] = []
-    /// Prompts passed to `multiSelection`, in call order.
+    /// Prompts passed to either `multiSelection` overload, in call order.
     public private(set) var capturedMultiSelectionPrompts: [String] = []
+    /// Indices of the items that started checked, one entry per call to the `initiallySelected:`
+    /// overload of `multiSelection`.
+    public private(set) var capturedInitialSelections: [[Int]] = []
     /// Prompts passed to `treeNavigation`, in call order.
     public private(set) var capturedTreeNavigationPrompts: [String] = []
 
@@ -77,12 +80,32 @@ extension MockSwiftPicker: CommandLineSelection {
         capturedMultiSelectionPrompts.append(prompt)
         let response = selectionResult.nextMultiOutcome(for: prompt)
 
-        return response.selectedIndices.compactMap { index in
-            guard items.indices.contains(index) else {
-                return nil
-            }
-            return items[index]
+        return selectedItems(from: items, for: response) ?? []
+    }
+
+    /// Returns `nil` for `.cancelled`, and for empty `items` without using up a configured outcome.
+    /// Takes outcomes from the same source as the other `multiSelection`.
+    public func multiSelection<Item: DisplayablePickerItem>(prompt: String, items: [Item], initiallySelected: (Item) -> Bool, layout: PickerLayout<Item>, newScreen: Bool, showSelectedItemText: Bool) -> [Item]? {
+        capturedMultiSelectionPrompts.append(prompt)
+        capturedInitialSelections.append(items.indices.filter { initiallySelected(items[$0]) })
+
+        guard !items.isEmpty else {
+            return nil
         }
+
+        return selectedItems(from: items, for: selectionResult.nextMultiOutcome(for: prompt))
+    }
+}
+
+// MARK: - Private Methods
+private extension MockSwiftPicker {
+    /// The items at the outcome's valid indices, or `nil` if it was cancelled.
+    func selectedItems<Item>(from items: [Item], for outcome: MockMultiSelectionOutcome) -> [Item]? {
+        guard !outcome.wasCancelled else {
+            return nil
+        }
+
+        return outcome.selectedIndices.filter { items.indices.contains($0) }.map { items[$0] }
     }
 }
 

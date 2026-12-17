@@ -32,7 +32,7 @@ This repository has no workflow to automate that marketplace update.
 - `swift test --enable-code-coverage` — coverage report
 - `cd SwiftPickerDemo && swift run SwiftPickerDemo <subcommand>` — interactive demo
   - Subcommands: `single`, `multi`, `dynamic`, `choose`, `browse`, `secret`, `colors` (use `--help` for flags)
-  - `single` and `multi` accept either `--empty` or `--one`. With `--one`, confirmation is the default and `--single-item-mode list` shows the picker
+  - `single` and `multi` accept either `--empty` or `--one`; `multi` also accepts `--prechecked`. With `--one`, confirmation is the default and `--single-item-mode list` shows the picker
 
 ## Architecture
 
@@ -73,6 +73,7 @@ Add a State, a Behavior, and a Renderer (with stored `theme` and `styler`) in th
 - Interrupted secret prompts on `SwiftPicker` return `""`; `getRequiredSecretInput(prompt:)` throws `PickerInterruptedError` when the host keeps running. Empty required secrets otherwise throw `SwiftPickerError.inputRequired`. Secret prompts also honor `interruptBehavior`
 - For empty lists, `SwiftPicker.singleSelection` and `multiSelection` return `nil` and `[]` before creating a `SelectionHandler`. The protocol extensions for `requiredSingleSelection` and the `flagHint:` variants of both required list selections throw `PickerNoItemsError(prompt:)` before consulting the picker, even for mocks and `NonInteractivePicker`
 - For one item, `SwiftPicker` defaults to `SingleItemSelectionMode.confirm`. Both list selections include any two-column detail in the `getPermission(prompt:)` question, so `assumeYes` selects the item. `confirmSingleItem` calls `SignalHandler.clearInterruptionIfIdle()` first, because a `.requireEnter` permission read installs no handlers and would otherwise report an earlier prompt's interrupt
+- The `multiSelection` overload with `initiallySelected:` returns `nil` when cancelled, interrupted, or given an empty list, and `[]` only when the user confirms with nothing checked. It always shows the list for one item, ignoring `singleItemMode` and `assumeYes`. Its labeled convenience overload omits `showSelectedItemText` on purpose: with the requirement's full signature it would satisfy the protocol, so conformers missing the method would compile and recurse
 - `.waitForTermination` restores the terminal and blocks until the host ends the process; use it only for hosts that terminate on every interrupt
 - Avoid blocking calls that stall cursor handling or arrow key reads
 
@@ -91,7 +92,7 @@ Add a State, a Behavior, and a Renderer (with stored `theme` and `styler`) in th
 - Signal-response tests call `SignalHandler.handle(signal:info:context:)` directly and preserve/restore host handlers; real signals can stop an attached debugger. Pass `assumeYes: false` to the internal `SwiftPicker` initializer in ordinary test setup; use `true` when testing automatic permission approval. The internal initializer also requires `theme: .standard`, an explicit `styler: PickerStyler(colorEnabled:)`, and `singleItemMode:`; ordinary test setup uses `colorEnabled: true` and `singleItemMode: .showList`, so one-item lists exercise the picker list rather than the yes/no confirmation. Inject `waitForTermination: nil`, or a recording closure when testing the wait behavior
 - `SwiftPickerTesting.MockSwiftPicker` is `open` — subclass it to test consumers without terminal I/O. Configure secret answers with `secretInputResult`; secret prompts are recorded in `capturedSecretPrompts`, separately from `capturedPrompts`
 - `MockSwiftPicker` and `ScriptedPicker.make` use selection answers for one-item lists without consuming a permission answer. To exercise confirmation, use `SwiftPicker` with `singleItemMode: .confirm` and supply permission responses through `MockTextInput`
-- Prefer `ScriptedPicker.make` for flows that need ordered answers across multiple prompt kinds. The `secretInputs` queue is separate from `inputs`. Each queue advances independently and falls back to `""`, `false`, or no selection when exhausted; use `ScriptedPicker.silent()` when only prompt capture or empty fallbacks are needed
+- Prefer `ScriptedPicker.make` for flows that need ordered answers across multiple prompt kinds. The `secretInputs` queue is separate from `inputs`. Each queue advances independently and falls back to `""`, `false`, or no selection when exhausted (for multi-selection, `.none` means "nothing checked"; script `.cancelled` for quitting); use `ScriptedPicker.silent()` when only prompt capture or empty fallbacks are needed
 - `Shared/SignalTestHelpers.swift` provides `withPreservedSignalHandlers` and `installIgnoringHostHandler(for:)` for signal tests inside `.signalState` suites. For Ctrl+C during a prompt, call `deliverInterrupt()` inside `withIgnoredInterrupts`
 - `Shared/FileSystemFixture.swift` creates mixed temporary directories and provides `withSelectionType` to restore the previous process-wide setting; use it inside `.signalState` suites and remove temporary directories with `defer`
 - Behavior-driven test names; prioritize coverage on selection flows and renderer trimming

@@ -294,6 +294,11 @@ public protocol CommandLineSelection {
         prompt: String, items: [Item], layout: PickerLayout<Item>,
         newScreen: Bool, showSelectedItemText: Bool
     ) -> [Item]
+
+    func multiSelection<Item: DisplayablePickerItem>(
+        prompt: String, items: [Item], initiallySelected: (Item) -> Bool,
+        layout: PickerLayout<Item>, newScreen: Bool, showSelectedItemText: Bool
+    ) -> [Item]?
 }
 ```
 
@@ -307,6 +312,9 @@ public protocol CommandLineSelection {
 | `requiredSingleSelection(_:items:layout:newScreen:showSelectedItemText:) throws` | `Item` | Convenience with unlabeled prompt |
 | `multiSelection(prompt:items:layout:newScreen:showSelectedItemText:)` | `[Item]` | User toggles items with space, confirms with enter; empty array if cancelled |
 | `multiSelection(_:items:layout:newScreen:showSelectedItemText:)` | `[Item]` | Convenience with unlabeled prompt |
+| `multiSelection(prompt:items:initiallySelected:layout:newScreen:showSelectedItemText:)` | `[Item]?` | Starts with some items checked; `nil` if cancelled, `[]` if confirmed with nothing checked |
+| `multiSelection(prompt:items:initiallySelected:layout:newScreen:)` | `[Item]?` | Convenience with defaults; always shows selected item text |
+| `multiSelection(_:items:initiallySelected:layout:newScreen:showSelectedItemText:)` | `[Item]?` | Convenience with unlabeled prompt |
 | `requiredSingleSelection(prompt:items:flagHint:layout:newScreen:showSelectedItemText:) throws` | `Item` | Throws `PickerRequirementError.missingSelection` naming the CLI flag that supplies the choice; `PickerNoItemsError` if `items` is empty |
 | `requiredMultiSelection(prompt:items:flagHint:layout:newScreen:showSelectedItemText:) throws` | `[Item]` | Throws `PickerRequirementError.missingSelection` when the result is empty; `PickerNoItemsError` if `items` is empty |
 
@@ -314,7 +322,38 @@ For `SwiftPicker` using `.finishAsCancelled`, required selection methods also th
 `PickerInterruptedError` when SIGINT or SIGTERM ends the prompt and the host keeps running.
 This includes both `requiredSingleSelection` forms and the `flagHint:` single/multi variants.
 
+### Editing an Earlier Choice
+
+Use the `initiallySelected:` overload when the user is changing a saved multi-selection. The
+closure runs on each item and returns `true` for those that should start checked.
+
+```swift
+guard let edited = picker.multiSelection(
+    prompt: "Which languages do you use?",
+    items: languages,
+    initiallySelected: { saved.contains($0) }
+) else {
+    return // cancelled: keep the saved choice
+}
+
+save(edited) // may be empty: everything was unchecked
+```
+
+| What happens | Result |
+|--------------|--------|
+| Enter | The checked items, in list order |
+| Enter with nothing checked | `[]` |
+| Quit key, or an interrupt while the host keeps running | `nil` |
+| `items` is empty | `nil`, nothing drawn |
+| `NonInteractivePicker` | `nil` |
+
+- One item always shows the list; `singleItemMode` and `assumeYes` have no effect.
+- There is no `required` or `flagHint:` version, because an empty result is a valid answer.
+- It is a protocol requirement, so custom `CommandLineSelection` conformers must implement it.
+
 ### Empty and One-Item Lists
+
+This table covers the selections without `initiallySelected:`; see above for that overload.
 
 | Items | `singleSelection` | `requiredSingleSelection` | `multiSelection` |
 |-------|-------------------|---------------------------|------------------|
@@ -349,20 +388,23 @@ This includes both `requiredSingleSelection` forms and the `flagHint:` single/mu
 > `requiredSingleSelection(prompt:items:layout:newScreen:showSelectedItemText:)` declares **no**
 > default values, so `requiredSingleSelection(prompt:items:)` does not compile. Only the unlabeled
 > `requiredSingleSelection(_:items:)` and the `flagHint:` overload carry defaults. The non-throwing
-> `singleSelection` / `multiSelection` carry them in both labeled and unlabeled forms.
+> `singleSelection` / `multiSelection` carry them in both labeled and unlabeled forms. With
+> `initiallySelected:`, the labeled form defaults only `layout` and `newScreen`; to pass
+> `showSelectedItemText`, use the unlabeled form or supply every argument.
 
 ### Empty Multi-Selection Is Ambiguous
 
-`multiSelection` returns `[]` both when the user deliberately selected nothing and when nothing
+Without `initiallySelected:`, `multiSelection` returns `[]` both when the user deliberately selected nothing and when nothing
 could be prompted for. Use `requiredMultiSelection(prompt:items:flagHint:)` when an empty result
 should be an error rather than a silent "zero items" — this matters most under
-`NonInteractivePicker`, where every multi-selection returns `[]`.
+`NonInteractivePicker`, where this form always returns `[]`. The `initiallySelected:` overload isn't ambiguous: it returns
+`nil` when nobody answered.
 
 ### Selection Behavior
 
 **Single mode:** Arrow keys navigate, enter selects the highlighted item, space does nothing, quit returns `nil`.
 
-**Multi mode:** Arrow keys navigate, space toggles selection on highlighted item, enter confirms all toggled items, quit discards all selections and returns `[]`.
+**Multi mode:** Arrow keys navigate, space toggles selection on highlighted item, enter confirms all toggled items, quit discards all changes and returns `[]` (`nil` with `initiallySelected:`).
 
 **Screen handling:** For list selections, `SwiftPicker` with `newScreen: true` enters the terminal's alternative screen buffer (preserves original terminal content). When `false`, it draws directly in the current buffer. On exit, `exitAlternativeScreen()` and `enableNormalInput()` are always called regardless of `newScreen` value.
 
@@ -588,6 +630,7 @@ public struct NonInteractivePicker: CommandLinePicker, Sendable {
 | `requiredSingleSelection(...)` without a flag hint | throws `PickerNoItemsError` for an empty list or `SwiftPickerError.selectionCancelled` for a nonempty list |
 | `requiredSingleSelection` / `requiredMultiSelection` with `flagHint:` | throws `PickerNoItemsError` for an empty list or `PickerRequirementError.missingSelection` for a nonempty list |
 | `multiSelection(...)` | `[]` |
+| `multiSelection(...)` with `initiallySelected:` | `nil` |
 | `treeNavigation(...)` | `nil` |
 | `browseDirectories(...)` | `nil` |
 
@@ -698,7 +741,7 @@ public enum SingleItemSelectionMode: Sendable {
 
 | Case | Behavior |
 |------|----------|
-| `confirm` | Default. `singleSelection` and `multiSelection` with exactly one item ask `Select "<item>"?` instead of drawing a one-row list. Yes selects the item; no returns `nil` or `[]` |
+| `confirm` | Default. `singleSelection` and `multiSelection` with exactly one item ask `Select "<item>"?` instead of drawing a one-row list. Yes selects the item; no returns `nil` or `[]`. Ignored by the `initiallySelected:` overload |
 | `showList` | Shows the picker list for one item too (the behavior before this mode existed) |
 
 Empty lists never draw a picker, whichever mode is set. See **Empty and One-Item Lists** under `CommandLineSelection`.
@@ -791,7 +834,7 @@ let name = picker.getInput(prompt: "Enter name: ")
 - **Prefer non-throwing variants for optional flows** — `singleSelection` returns `nil` on cancel; use `requiredSingleSelection` only when cancellation is a true error.
 - **`newScreen: false` still calls exit cleanup** — Even when `newScreen` is false (no alternative screen entered), `exitAlternativeScreen()` and `enableNormalInput()` are called on exit. This is safe but worth knowing.
 - **`String` works directly** — `String` conforms to `DisplayablePickerItem` out of the box, so `["A", "B", "C"]` is valid for quick prototyping.
-- **Multi-selection quit discards everything** — When the user presses quit in multi-selection mode, all toggled selections are lost and an empty array is returned. There is no "confirm partial" behavior.
+- **Multi-selection quit discards everything** — When the user presses quit in multi-selection mode, all toggled selections are lost and an empty array is returned (`nil` with `initiallySelected:`). There is no "confirm partial" behavior.
 - **Swap the picker, not the call sites** — To support a `--non-interactive` flag, keep depending on `CommandLinePicker` and choose `SwiftPicker(interruptBehavior:assumeYes:)` or `NonInteractivePicker(assumeYes:)` at the composition root, passing the same `--yes` value to both. No call site needs to branch on mode.
 - **Name the flag when one exists** — Prefer `getRequiredInput(prompt:flagHint: "--name")` over the plain variant in CLI tools. The message tells the user how to avoid the prompt entirely, and reads correctly interactively too.
-- **Guard empty multi-selections** — `multiSelection` returning `[]` is indistinguishable from a deliberate empty choice. Use `requiredMultiSelection(prompt:items:flagHint:)` whenever zero items should be an error.
+- **Guard empty multi-selections** — `multiSelection` without `initiallySelected:` returning `[]` is indistinguishable from a deliberate empty choice. Use `requiredMultiSelection(prompt:items:flagHint:)` whenever zero items should be an error.

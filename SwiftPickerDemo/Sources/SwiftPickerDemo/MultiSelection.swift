@@ -3,14 +3,16 @@ import SwiftPickerKit
 
 extension SwiftPickerDemo {
     /// Demonstrates multi-selection: Space toggles an item, Enter confirms, and the result is
-    /// empty if cancelled.
+    /// empty if cancelled. `--prechecked` starts with a few items checked and reports cancelling
+    /// separately from unchecking everything.
     ///
     /// Usage:
-    ///     swift run SwiftPickerDemo multi [--small] [--detail] [--empty | --one] [--single-item-mode confirm|list]
+    ///     swift run SwiftPickerDemo multi [--small] [--detail] [--prechecked] [--empty | --one] [--single-item-mode confirm|list]
     ///
     /// Examples:
     ///     swift run SwiftPickerDemo multi
     ///     swift run SwiftPickerDemo multi --detail
+    ///     swift run SwiftPickerDemo multi --prechecked
     ///     swift run SwiftPickerDemo multi --one
     struct MultiSelection: ParsableCommand {
         static let configuration = CommandConfiguration(
@@ -24,6 +26,9 @@ extension SwiftPickerDemo {
         @Flag(name: [.customShort("d"), .long], help: "Show static detail column")
         var detail = false
 
+        @Flag(name: [.customShort("p"), .long], help: "Start with a few items checked; always lists, ignoring --single-item-mode")
+        var prechecked = false
+
         @OptionGroup
         var listOptions: DemoListOptions
 
@@ -32,11 +37,11 @@ extension SwiftPickerDemo {
                 detail ? .twoColumnStatic(detailText: SwiftPickerDemo.staticDetailText)
                        : .singleColumn
 
-            SwiftPickerDemo.runMultiDemo(
-                layout: layout,
-                small: small,
-                listOptions: listOptions
-            )
+            if prechecked {
+                SwiftPickerDemo.runPrecheckedDemo(layout: layout, small: small, listOptions: listOptions)
+            } else {
+                SwiftPickerDemo.runMultiDemo(layout: layout, small: small, listOptions: listOptions)
+            }
         }
     }
 }
