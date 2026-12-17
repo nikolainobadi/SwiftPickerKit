@@ -1,0 +1,13 @@
+{
+  "author" : {
+    "name" : "Nikolai Nobadi"
+  },
+  "description" : "SwiftPickerKit Swift API reference for terminal-based interactive pickers",
+  "interface" : {
+    "category" : "Productivity",
+    "displayName" : "swift-picker-kit"
+  },
+  "name" : "swift-picker-kit",
+  "skills" : "./skills/",
+  "version" : "0.17.0"
+}

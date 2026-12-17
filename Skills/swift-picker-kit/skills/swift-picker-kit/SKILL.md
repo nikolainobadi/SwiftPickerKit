@@ -27,17 +27,17 @@ Interactive terminal-based picker library for macOS with single-selection, multi
 ### Production
 - **Entry point:** `SwiftPicker()` — conforms to `CommandLinePicker` (typealias of all four protocols)
 - **Interrupts:** `SwiftPicker()` uses `.finishAsCancelled`; choose `SwiftPicker(interruptBehavior: .waitForTermination)` only when the host ends the process on every interrupt. See `PickerApi.md` for signal handling and wrapper constraints.
-- **`--yes` flag:** `SwiftPicker(interruptBehavior:assumeYes:)` — with `assumeYes: true`, permission prompts are approved silently, including one-item selections in the default `.confirm` mode. `NonInteractivePicker` never selects an item automatically. Pass the same flag to both pickers at the composition root.
+- **`--yes` flag:** `SwiftPicker(interruptBehavior:assumeYes:)` — with `assumeYes: true`, permission prompts are approved silently, including the one-item confirmation in `.confirm` mode for selections without `initiallySelected:`. `NonInteractivePicker` never selects an item automatically. Pass the same flag to both pickers at the composition root.
 - **Immediate permission answers:** `SwiftPicker(interruptBehavior: .finishAsCancelled, assumeYes: false, permissionSubmitMode: .immediate)` accepts `y`/`n` without Enter on a terminal; piped input still requires a line. Existing initializers use `.requireEnter`. See `PickerApi.md` for key and interrupt behavior.
 - **Scripted/CI:** `NonInteractivePicker(assumeYes:)` — same protocols, never prompts; every primitive returns its "nothing provided" value so the `required*` variants throw instead of hanging
 - **Depend on protocols:** Use `CommandLinePicker`, `CommandLineSelection`, `CommandLineInput`, `CommandLinePermission`, or `CommandLineTreeNavigation` as dependency types
 - **Secret input:** `getSecretInput(prompt:)` hides terminal echo; `getRequiredSecretInput(prompt:)` rejects empty input. Custom `CommandLineInput` conformers must implement the secret primitive. See `PickerApi.md` for retries and interrupts.
 - **Layouts:** `.singleColumn`, `.twoColumnStatic(detailText:)`, `.twoColumnDynamic(detailForItem:)`
-- **Editing an earlier choice:** `multiSelection(prompt:items:initiallySelected:)` starts with items checked and returns `[Item]?`: `nil` means cancelled, `[]` means everything was unchecked. One item always shows the list. Custom `CommandLineSelection` conformers must implement it. See `PickerApi.md`
+- **Editing an earlier choice:** `multiSelection(prompt:items:initiallySelected:)` starts with matching items checked. Keep the saved choice on `nil` (no confirmation, including empty `items` or `NonInteractivePicker`) and save `[]` when the user confirms an empty selection. `SwiftPicker` shows the list even for one item. Custom `CommandLineSelection` conformers must implement the overload. See `PickerApi.md`.
 - **Custom items:** Conform to `DisplayablePickerItem` (just `displayName: String`)
 - **Colors:** Conform items to `StyledPickerItem` (`displayStyle: PickerTextStyle?`) to color rows, or to `SegmentedPickerItem` (`displaySegments: [PickerTextSegment]`) for several styles in one row; pass a `PickerTheme` to `SwiftPicker(interruptBehavior:assumeYes:permissionSubmitMode:theme:)` to recolor the chrome. `NO_COLOR`/`TERM=dumb` drop colors but keep underline. See `PickerApi.md`.
 - **Tree items:** Conform to `TreeNodePickerItem` for hierarchical navigation; use `FileSystemNode` for filesystem browsing
-- **Empty and one-item lists:** Empty lists draw nothing — optional selections return `nil`/`[]`, required ones throw `PickerNoItemsError` (all conformers). With one item, `SwiftPicker` asks `Select "<item>"?` instead of listing (`assumeYes` selects it silently); pass `singleItemMode: .showList` to `SwiftPicker(interruptBehavior:assumeYes:permissionSubmitMode:theme:singleItemMode:)` to list it. See `PickerApi.md`
+- **Empty and one-item lists:** Empty lists draw nothing — optional selections return `nil`/`[]`, required ones throw `PickerNoItemsError` (all conformers). For selections without `initiallySelected:`, the default `.confirm` mode asks `Select "<item>"?` when there is one item. Pass `singleItemMode: .showList` to `SwiftPicker(interruptBehavior:assumeYes:permissionSubmitMode:theme:singleItemMode:)` to show the list. See `PickerApi.md`.
 - **Named flags:** `flagHint:` overloads of the `required*` methods report which CLI flag supplies a value instead of prompting for it
 - **Errors:** `SwiftPickerError.selectionCancelled` (user quit), `.inputRequired` (empty text input); `PickerRequirementError` from the `flagHint:` overloads; `PickerNoItemsError` from required selections given an empty list; `PickerInterruptedError` for interrupted required selections or secret input on `SwiftPicker` when the host keeps running and the picker uses `.finishAsCancelled`
 
@@ -47,7 +47,7 @@ Interactive terminal-based picker library for macOS with single-selection, multi
 - **`ScriptedPicker.make(...)`** — Builds a `MockSwiftPicker` from independent ordered queues for multi-prompt flows
 - **Secret responses:** `MockSwiftPicker(secretInputResult:)` or `ScriptedPicker.make(secretInputs:)` supplies a separate queue from ordinary input.
 - **`ScriptedPicker.silent()`** — Uses empty queues and fallback responses while still capturing prompts
-- **Cancelled multi-selections:** script `.cancelled`; `.none` and drained queues mean "nothing checked" and return `[]`
+- **Testing selection edits:** For a nonempty list, script `.cancelled` to return `nil` from `initiallySelected:`. Script `.none` to confirm an empty selection. A drained `multis:` queue also confirms an empty selection.
 - **Response modes:** `.ordered([...])` for sequential responses, `.dictionary([prompt: value])` for prompt-keyed
 - **Prompt capture:** `capturedPrompts`, `capturedSecretPrompts`, `capturedSingleSelectionPrompts`, `capturedMultiSelectionPrompts`, `capturedInitialSelections`, `capturedTreeNavigationPrompts`
 

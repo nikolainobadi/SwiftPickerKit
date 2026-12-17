@@ -15,6 +15,7 @@
 - [Usage](#usage)
   - [Basic Single Selection](#basic-single-selection)
   - [Multi-Selection](#multi-selection)
+  - [Editing an Earlier Choice](#editing-an-earlier-choice)
   - [Empty and One-Item Lists](#empty-and-one-item-lists)
   - [Interrupt Handling](#interrupt-handling)
   - [Controlling Header Display](#controlling-header-display)
@@ -64,7 +65,7 @@ SwiftPickerKit is a Swift Package Manager library for building interactive termi
 
 Add the package to your `Package.swift`:
 ```swift
-.package(url: "https://github.com/nikolainobadi/SwiftPickerKit", from: "0.9.0")
+.package(url: "https://github.com/nikolainobadi/SwiftPickerKit", from: "0.17.0")
 ```
 
 Then include it in your target dependencies:
@@ -100,6 +101,7 @@ swift run SwiftPickerDemo <subcommand>
 - **`multi`** — Multi-selection picker
   - `-s, --small` — Use a smaller non-scrolling list
   - `-d, --detail` — Show static detail column
+  - `-p, --prechecked` — Start with some items checked. With `--one`, always show the list.
   - `--empty` — List no items
   - `--one` — List exactly one item
   - `--single-item-mode confirm|list` — Ask yes/no for one item (default) or show the list
@@ -173,7 +175,7 @@ print("Selected \(selected.count) items")
 
 ### Editing an Earlier Choice
 
-Pass `initiallySelected:` to open a multi-selection list with some items already checked. This overload returns an optional array, so you can tell "unchecked everything" from "cancelled":
+Pass `initiallySelected:` to check items that match an earlier choice. Space toggles the highlighted item. Enter returns the checked items in list order, or `[]` if nothing is checked. Pressing `q` returns `nil`.
 
 ```swift
 let picker = SwiftPicker()
@@ -191,13 +193,15 @@ if let edited = picker.multiSelection(
 }
 ```
 
-It also returns `nil` when the list is empty or the prompt is interrupted while the host keeps running. With one item, it always shows the list instead of asking a yes/no question.
+It also returns `nil` when the list is empty or the prompt is interrupted while the host keeps running. `NonInteractivePicker` always returns `nil` for this overload.
+
+Custom `CommandLineSelection` conformers must implement `multiSelection(prompt:items:initiallySelected:layout:newScreen:showSelectedItemText:)`.
 
 ### Empty and One-Item Lists
 
-When the list is empty, `SwiftPicker` skips the prompt. `singleSelection` returns `nil` and `multiSelection` returns `[]`. Both `requiredSingleSelection` and `requiredMultiSelection` throw `PickerNoItemsError`, even when using a mock.
+When the list is empty, `SwiftPicker` skips the prompt. `singleSelection` and `multiSelection` with `initiallySelected:` return `nil`. The original `multiSelection` overload returns `[]`. Both `requiredSingleSelection` and `requiredMultiSelection` throw `PickerNoItemsError`, even when using a mock.
 
-With exactly one item, `SwiftPicker` defaults to `.confirm`, except when you pass `initiallySelected:`. It shows any two-column detail text and asks `Select "<item>"?`. Answering no returns `nil` for single selection or `[]` for multi-selection. With `assumeYes: true`, the picker selects the item without asking.
+With exactly one item, `SwiftPicker` defaults to `.confirm` for single selection and the original `multiSelection` overload. It shows any two-column detail text and asks `Select "<item>"?`. Answering no returns `nil` for single selection or `[]` for multi-selection. With `assumeYes: true`, the picker selects the item without asking. The `initiallySelected:` overload always shows the one-row list, regardless of `singleItemMode` or `assumeYes`.
 
 Pass `.showList` to display a one-row list instead.
 
@@ -209,7 +213,7 @@ let picker = SwiftPicker(interruptBehavior: .finishAsCancelled, assumeYes: false
 
 When Ctrl+C (SIGINT) or SIGTERM interrupts a selection prompt, SwiftPicker restores the terminal and respects the host application's signal handling. With default system signal handling, the process terminates from the signal.
 
-If the host keeps running, `SwiftPicker()` uses `.finishAsCancelled`: single and tree selections return `nil`, and multi-selection returns an empty array. On `SwiftPicker`, `requiredSingleSelection`, `requiredTreeNavigation`, and the `flagHint:` variants of required single, multi, and tree selection throw `PickerInterruptedError`. Pressing `q` still uses the usual cancellation behavior.
+If the host keeps running, `SwiftPicker()` uses `.finishAsCancelled`. Single and tree selections and `multiSelection` with `initiallySelected:` return `nil`. The original `multiSelection` overload returns `[]`. On `SwiftPicker`, `requiredSingleSelection`, `requiredTreeNavigation`, and the `flagHint:` variants of required single, multi, and tree selection throw `PickerInterruptedError`. Pressing `q` still uses the usual cancellation behavior.
 
 For hosts whose signal handling always terminates the process, use `.waitForTermination` to prevent an interrupted selection from returning while shutdown is underway. Only use this option when the host ends the process on every interrupt; otherwise, the prompt never returns.
 
@@ -562,6 +566,8 @@ let selection = picker.singleSelection(prompt: "Choose a template", items: ["Lib
 ```
 
 Each queue falls back safely when exhausted: text and secret input return `""`, permission prompts return `false`, single and tree selections return `nil`, and multi-selection returns an empty array. Use `ScriptedPicker.silent()` when every prompt should use these fallback values while still being captured for assertions.
+
+Both `multiSelection` overloads share the `multis` queue. For a nonempty list passed with `initiallySelected:`, script `.cancelled` for `nil` or `.none` for a confirmed empty selection. `MockSwiftPicker.capturedInitialSelections` records the zero-based indices that started checked on each call to this overload.
 
 `MockSwiftPicker` accepts `secretInputResult` independently of `inputResult` and records secret prompts in `capturedSecretPrompts`.
 

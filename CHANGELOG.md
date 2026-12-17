@@ -7,14 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-17
+
 ### Added
-- `multiSelection(prompt:items:initiallySelected:layout:newScreen:showSelectedItemText:)` opens a multi-selection list with some items already checked. It returns `[]` when the user confirms with nothing checked, and `nil` when they cancel, the prompt is interrupted while the host keeps running, or `items` is empty. It always shows the list for one item, ignoring `SingleItemSelectionMode` and `assumeYes`. `NonInteractivePicker` returns `nil`
-- `MockMultiSelectionOutcome.cancelled` and `wasCancelled` simulate quitting a multi-selection, and `MockSwiftPicker.capturedInitialSelections` records which items started checked
-- The `multi` demo command accepts `--prechecked`
+- `multiSelection(prompt:items:initiallySelected:layout:newScreen:showSelectedItemText:)` opens a multi-selection list with some items already checked. It returns the checked items in list order, including `[]` when the user confirms with nothing checked. It returns `nil` when the user cancels, when an interrupt ends the prompt under `.finishAsCancelled`, or when `items` is empty. It always shows the list for one item, ignoring `SingleItemSelectionMode` and `assumeYes`. `NonInteractivePicker` returns `nil`
+- `MockMultiSelectionOutcome.cancelled` and `wasCancelled` simulate quitting a multi-selection, and `MockSwiftPicker.capturedInitialSelections` records the indices of items that started checked. Both overloads share the `ScriptedPicker.make(multis:)` queue, where `.none` simulates confirming with nothing checked
+- The `multi` demo command accepts `-p` or `--prechecked` to start with items checked and report cancellation separately from confirming an empty selection
 
 ### Changed
-- **Breaking for custom `CommandLineSelection` conformers:** they must implement the new `multiSelection` requirement. Subclasses of `MockSwiftPicker` inherit it
-- The multi-selection footer now mentions `q`: `Toggle items with 'spacebar'. Tap 'enter' to finish. Type 'q' to quit.`
+- **BREAKING** for custom `CommandLineSelection` conformers. Implement the `multiSelection` requirement with `initiallySelected:` and an `[Item]?` return type. Subclasses of `MockSwiftPicker` inherit it
+- The multi-selection footer now explains that Space toggles items and `q` quits
 
 ## [0.16.0] - 2026-12-12
 

@@ -313,7 +313,7 @@ public protocol CommandLineSelection {
 | `multiSelection(prompt:items:layout:newScreen:showSelectedItemText:)` | `[Item]` | User toggles items with space, confirms with enter; empty array if cancelled |
 | `multiSelection(_:items:layout:newScreen:showSelectedItemText:)` | `[Item]` | Convenience with unlabeled prompt |
 | `multiSelection(prompt:items:initiallySelected:layout:newScreen:showSelectedItemText:)` | `[Item]?` | Starts with some items checked; `nil` if cancelled, `[]` if confirmed with nothing checked |
-| `multiSelection(prompt:items:initiallySelected:layout:newScreen:)` | `[Item]?` | Convenience with defaults; always shows selected item text |
+| `multiSelection(prompt:items:initiallySelected:layout:newScreen:)` | `[Item]?` | Defaults `layout` and `newScreen` and passes `showSelectedItemText: true` |
 | `multiSelection(_:items:initiallySelected:layout:newScreen:showSelectedItemText:)` | `[Item]?` | Convenience with unlabeled prompt |
 | `requiredSingleSelection(prompt:items:flagHint:layout:newScreen:showSelectedItemText:) throws` | `Item` | Throws `PickerRequirementError.missingSelection` naming the CLI flag that supplies the choice; `PickerNoItemsError` if `items` is empty |
 | `requiredMultiSelection(prompt:items:flagHint:layout:newScreen:showSelectedItemText:) throws` | `[Item]` | Throws `PickerRequirementError.missingSelection` when the result is empty; `PickerNoItemsError` if `items` is empty |
@@ -326,6 +326,8 @@ This includes both `requiredSingleSelection` forms and the `flagHint:` single/mu
 
 Use the `initiallySelected:` overload when the user is changing a saved multi-selection. The
 closure runs on each item and returns `true` for those that should start checked.
+In this example, `languages` is the list of available strings, `saved` holds the previous choices,
+and `save(_:)` persists the confirmed result.
 
 ```swift
 guard let edited = picker.multiSelection(
@@ -333,23 +335,23 @@ guard let edited = picker.multiSelection(
     items: languages,
     initiallySelected: { saved.contains($0) }
 ) else {
-    return // cancelled: keep the saved choice
+    return // Keep the saved choice when there is no confirmation.
 }
 
-save(edited) // may be empty: everything was unchecked
+save(edited) // Save even when the user confirms an empty selection.
 ```
 
 | What happens | Result |
 |--------------|--------|
 | Enter | The checked items, in list order |
 | Enter with nothing checked | `[]` |
-| Quit key, or an interrupt while the host keeps running | `nil` |
+| `q`, or SIGINT/SIGTERM with `.finishAsCancelled` when the host keeps running | `nil` |
 | `items` is empty | `nil`, nothing drawn |
 | `NonInteractivePicker` | `nil` |
 
-- One item always shows the list; `singleItemMode` and `assumeYes` have no effect.
-- There is no `required` or `flagHint:` version, because an empty result is a valid answer.
-- It is a protocol requirement, so custom `CommandLineSelection` conformers must implement it.
+- `SwiftPicker` supports all three layouts and shows the list even for one item. This lets the user uncheck that item and confirm with Enter, or quit with `q`, regardless of `singleItemMode` and `assumeYes`.
+- Handle the optional result at the call site. The `requiredMultiSelection` overload uses the form without `initiallySelected:` and throws for an empty result.
+- Custom `CommandLineSelection` conformers must implement the full `initiallySelected:` signature, including `showSelectedItemText:`.
 
 ### Empty and One-Item Lists
 
@@ -394,17 +396,16 @@ This table covers the selections without `initiallySelected:`; see above for tha
 
 ### Empty Multi-Selection Is Ambiguous
 
-Without `initiallySelected:`, `multiSelection` returns `[]` both when the user deliberately selected nothing and when nothing
-could be prompted for. Use `requiredMultiSelection(prompt:items:flagHint:)` when an empty result
-should be an error rather than a silent "zero items" — this matters most under
-`NonInteractivePicker`, where this form always returns `[]`. The `initiallySelected:` overload isn't ambiguous: it returns
-`nil` when nobody answered.
+Without `initiallySelected:`, `multiSelection` returns `[]` when the user confirms an empty selection,
+cancels, or gets no prompt. Use `requiredMultiSelection(prompt:items:flagHint:)` when an empty result
+should be an error. Use `initiallySelected:` when the caller needs to distinguish a confirmed empty
+selection (`[]`) from no confirmation (`nil`).
 
 ### Selection Behavior
 
 **Single mode:** Arrow keys navigate, enter selects the highlighted item, space does nothing, quit returns `nil`.
 
-**Multi mode:** Arrow keys navigate, space toggles selection on highlighted item, enter confirms all toggled items, quit discards all changes and returns `[]` (`nil` with `initiallySelected:`).
+**Multi mode:** Arrow keys navigate, Space toggles the highlighted item, and Enter confirms all checked items, including any items that started checked and are still checked. Press `q` to discard changes and return `[]` (`nil` with `initiallySelected:`).
 
 **Screen handling:** For list selections, `SwiftPicker` with `newScreen: true` enters the terminal's alternative screen buffer (preserves original terminal content). When `false`, it draws directly in the current buffer. On exit, `exitAlternativeScreen()` and `enableNormalInput()` are always called regardless of `newScreen` value.
 

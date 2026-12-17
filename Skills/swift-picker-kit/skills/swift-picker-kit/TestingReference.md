@@ -65,13 +65,13 @@ open class MockSwiftPicker {
 ### Behavioral Notes
 
 - **Secret responses are independent** — Configure `secretInputResult` separately from `inputResult`. An empty secret response makes `getRequiredSecretInput` throw `SwiftPickerError.inputRequired`; mocks do not simulate secret-read interruption.
-- **Ignores layout, newScreen, showSelectedItemText** — All display parameters are ignored; only prompt and items matter
+- **Ignores layout, newScreen, showSelectedItemText** — The mock captures prompts and records the indices that match `initiallySelected:`. Its configured outcome determines the returned selection.
 - **Tree navigation depth limit** — Resolves at most one level of children (root → child). Subclass `MockSwiftPicker` for deeper trees.
 - **Multi-selection order** — Returns items in the order of `selectedIndices`, not item array order. Out-of-bounds indices are silently dropped.
-- **Cancellation is not interruption** — `.none` responses exercise ordinary cancellation or missing-selection errors. Required selection extensions detect `PickerInterruptedError` only for a `SwiftPicker` receiver, so mocks (including `ScriptedPicker` results) and `NonInteractivePicker` do not simulate signal interruption.
+- **Simulating cancellation** — Use `.cancelled` for multi-selection and `.none` for single selection. Required selection extensions detect `PickerInterruptedError` only for a `SwiftPicker` receiver, so mocks (including `ScriptedPicker` results) and `NonInteractivePicker` do not simulate signal interruption.
 - **No one-item confirmation** — Mocks, `ScriptedPicker`, and `NonInteractivePicker` never ask `SwiftPicker`'s yes/no question for a one-item list (`SingleItemSelectionMode`); they resolve one item like any other list and record no permission prompt for it.
 - **Empty lists still throw** — Required selections given an empty `items` array throw `PickerNoItemsError` before consulting any configured result, because the check lives in the protocol extensions; optional selections return `nil` or `[]`. The `initiallySelected:` overload returns `nil` without using up a configured outcome, but still records the prompt and an empty `capturedInitialSelections` entry.
-- **Unscripted edits look like "unchecked everything"** — `.none`, including the fallback of a drained queue or `ScriptedPicker.silent()`, returns `[]` from the `initiallySelected:` overload, not `nil`. Script `.cancelled` to test that cancelling keeps the saved choice.
+- **Unscripted edits confirm an empty selection** — For a nonempty list, `.none` returns `[]` from the `initiallySelected:` overload. This includes the fallback of a drained queue or `ScriptedPicker.silent()`. Script `.cancelled` to exercise the path that keeps the saved choice.
 - **Open for subclassing** — Override methods for custom test double behavior.
 
 ---
@@ -110,14 +110,15 @@ here because they are what makes a scripted flow terminate rather than repeat:
 | Secret input | `getSecretInput` | `""` |
 | Permission | `getPermission` | `false` |
 | Single selection | `singleSelection` | `.none` (returns `nil`) |
-| Multi selection | `multiSelection`, both overloads | `.none` (returns `[]`) |
+| Multi selection | `multiSelection`, both overloads | `.none` (returns `[]`; `initiallySelected:` with no items returns `nil` before looking up a response) |
 | Tree navigation | `treeNavigation` | `.none` (returns `nil`) |
 
 ### Behavioral Notes
 
 - **Queues advance independently** — the third `getInput` takes the third element of `inputs`, no matter how many permission prompts came between
+- **Both multi-selection overloads share `multis:`** — An ordinary multi-selection followed by an edit consumes two entries in call order. An edit with empty `items` returns `nil` before advancing the queue.
 - **Exhaustion is not an error** — a flow that asks more questions than the script anticipated gets "no" and "nothing chosen", so a `while` loop asking permission terminates rather than spinning
-- **`silent()` vs `NonInteractivePicker`** — both answer "nothing provided" to everything. Use `silent()` when the test asserts on `captured*Prompts`; use `NonInteractivePicker` when it only needs `required*` calls to throw
+- **`silent()` and `NonInteractivePicker`** — Use `silent()` to capture prompts with the scripted fallbacks. Use `NonInteractivePicker` to exercise production behavior without input, including `nil` from the `initiallySelected:` overload. On a nonempty list, `silent()` returns `[]` from that overload.
 - **Ordered mode only** — every queue is `.ordered`. For prompt-keyed answers, construct `MockSwiftPicker` directly with a `.dictionary` `Mock*Result`
 
 ```swift
@@ -183,7 +184,7 @@ public struct MockPermissionResult {
 
 ## Struct: MockSelectionResult
 
-Configures single and multi-selection responses.
+Configures single and multi-selection responses. Both multi-selection overloads use `multiType` and `defaultMulti`.
 
 ```swift
 public struct MockSelectionResult {
@@ -411,6 +412,6 @@ mock.getPermission(prompt: "Unknown?")   // false (defaultValue)
 - **Inject via `CommandLinePicker` protocol** — Your production code should depend on `CommandLinePicker` (or a narrower protocol). In tests, pass `MockSwiftPicker`; in production, pass `SwiftPicker()`.
 - **Use `.ordered` for sequential tests, `.dictionary` for prompt-keyed** — Ordered mode is simpler for tests with a known call sequence. Dictionary mode is better when multiple prompts occur in unpredictable order.
 - **Dictionary matching is case-sensitive** — `"Prompt"` and `"prompt"` are different keys. Match the exact prompt string your production code passes.
-- **Ordered responses are consumed destructively** — Each call dequeues the next value. Once exhausted, `defaultValue`/`defaultOutcome` is returned for all subsequent calls indefinitely.
+- **Ordered responses are consumed destructively** — Each call that consults the queue dequeues the next value. Once exhausted, subsequent calls receive the configured fallback.
 - **Tree navigation resolves one level deep** — `MockSwiftPicker.treeNavigation` only supports root and one child level. For deeper trees, subclass `MockSwiftPicker` (it is `open`).
 - **Verify prompts for correctness** — Use `capturedPrompts`, `capturedSingleSelectionPrompts`, etc. to assert that your code passes the expected prompt strings.
