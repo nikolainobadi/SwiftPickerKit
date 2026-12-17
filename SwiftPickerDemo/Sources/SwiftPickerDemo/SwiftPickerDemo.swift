@@ -90,10 +90,38 @@ extension SwiftPickerDemo {
         if selections.isEmpty {
             print("\nNo selections made")
         } else {
-            print("\nYou selected \(selections.count) item(s):")
-            selections.forEach { item in
-                print(" • \(item.displayName)")
-            }
+            printSelections(selections)
+        }
+    }
+
+    /// Runs a multi-selection demo that edits an earlier choice.
+    static func runPrecheckedDemo(layout: PickerLayout<TestItem>, small: Bool, listOptions: DemoListOptions) {
+        let picker = makePicker(singleItemMode: listOptions.singleItemMode)
+        let items = listOptions.items(from: small ? TestItem.smallList : TestItem.largeList)
+        let saved: Set<String> = ["Swift", "JavaScript", "Rust"]
+
+        // The picker returns nil for an empty list too, so check first to tell it from cancelling
+        guard !items.isEmpty else {
+            print("\nNothing to choose from")
+            return
+        }
+
+        guard let selections = picker.multiSelection(prompt: multiPrompt, items: items, initiallySelected: { saved.contains($0.name) }, layout: layout) else {
+            print("\nCancelled: keeping the earlier choice")
+            return
+        }
+
+        if selections.isEmpty {
+            print("\nEverything was unchecked")
+        } else {
+            printSelections(selections)
+        }
+    }
+
+    static func printSelections(_ selections: [TestItem]) {
+        print("\nYou selected \(selections.count) item(s):")
+        selections.forEach { item in
+            print(" • \(item.displayName)")
         }
     }
 

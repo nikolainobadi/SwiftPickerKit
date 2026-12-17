@@ -171,11 +171,33 @@ let selected = picker.multiSelection(
 print("Selected \(selected.count) items")
 ```
 
+### Editing an Earlier Choice
+
+Pass `initiallySelected:` to open a multi-selection list with some items already checked. This overload returns an optional array, so you can tell "unchecked everything" from "cancelled":
+
+```swift
+let picker = SwiftPicker()
+let languages = ["Swift", "Kotlin", "Rust"]
+let saved: Set = ["Swift", "Rust"]
+
+if let edited = picker.multiSelection(
+    prompt: "Which languages do you use?",
+    items: languages,
+    initiallySelected: { saved.contains($0) }
+) {
+    print("Saving \(edited)") // may be empty: everything was unchecked
+} else {
+    print("Cancelled: keeping the saved choice")
+}
+```
+
+It also returns `nil` when the list is empty or the prompt is interrupted while the host keeps running. With one item, it always shows the list instead of asking a yes/no question.
+
 ### Empty and One-Item Lists
 
 When the list is empty, `SwiftPicker` skips the prompt. `singleSelection` returns `nil` and `multiSelection` returns `[]`. Both `requiredSingleSelection` and `requiredMultiSelection` throw `PickerNoItemsError`, even when using a mock.
 
-With exactly one item, `SwiftPicker` defaults to `.confirm`. It shows any two-column detail text and asks `Select "<item>"?`. Answering no returns `nil` for single selection or `[]` for multi-selection. With `assumeYes: true`, the picker selects the item without asking.
+With exactly one item, `SwiftPicker` defaults to `.confirm`, except when you pass `initiallySelected:`. It shows any two-column detail text and asks `Select "<item>"?`. Answering no returns `nil` for single selection or `[]` for multi-selection. With `assumeYes: true`, the picker selects the item without asking.
 
 Pass `.showList` to display a one-row list instead.
 

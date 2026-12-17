@@ -47,11 +47,22 @@ public struct MockSingleSelectionOutcome: Equatable, Sendable {
 public struct MockMultiSelectionOutcome: Equatable, Sendable {
     public var selectedIndices: [Int]
 
+    /// Whether the user quit instead of confirming; takes precedence over `selectedIndices`.
+    public var wasCancelled = false
+
     public init(selectedIndices: [Int]) {
         self.selectedIndices = selectedIndices
     }
 
+    /// Confirmed with nothing checked: `[]` from both `multiSelection` overloads.
     public static let none: MockMultiSelectionOutcome = .init(selectedIndices: [])
+
+    /// Quit: `nil` from the `initiallySelected:` overload of `multiSelection`, `[]` from the other.
+    public static let cancelled: MockMultiSelectionOutcome = {
+        var outcome = MockMultiSelectionOutcome(selectedIndices: [])
+        outcome.wasCancelled = true
+        return outcome
+    }()
 
     public static func indices(_ indices: [Int]) -> MockMultiSelectionOutcome {
         return .init(selectedIndices: indices)

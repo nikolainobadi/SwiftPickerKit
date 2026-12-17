@@ -14,7 +14,8 @@ public enum ScriptedPicker {
     /// - Parameters:
     ///   - permissions: Answers for `getPermission`, in call order. Falls back to `false`.
     ///   - singles: Outcomes for `singleSelection`, in call order. Falls back to `.none`.
-    ///   - multis: Outcomes for `multiSelection`, in call order. Falls back to `.none`.
+    ///   - multis: Outcomes for both `multiSelection` overloads, in call order. Falls back to
+    ///     `.none`, which means "nothing checked"; script `.cancelled` to test quitting.
     ///   - inputs: Answers for `getInput`, in call order. Falls back to `""`.
     ///   - secretInputs: Answers for `getSecretInput`, in call order. Falls back to `""`.
     ///   - treeNavigations: Outcomes for `treeNavigation`, in call order. Falls back to `.none`.

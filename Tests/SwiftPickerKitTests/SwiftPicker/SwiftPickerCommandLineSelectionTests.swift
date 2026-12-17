@@ -279,6 +279,104 @@ extension SwiftPickerCommandLineSelectionTests {
     }
 }
 
+// MARK: - Initially Selected Items
+extension SwiftPickerCommandLineSelectionTests {
+    @Test
+    func `Confirming straight away returns the initially selected items in list order`() {
+        let (sut, pickerInput) = makeSUT()
+        pickerInput.enqueue([.enter])
+
+        #expect(editSelection(on: sut, items: ["A", "B", "C"], initial: ["C", "A"]) == ["A", "C"])
+    }
+
+    @Test
+    func `Space unchecks an initially selected item`() {
+        let (sut, pickerInput) = makeSUT()
+        pickerInput.enqueue([.space, .enter])
+
+        #expect(editSelection(on: sut, items: ["A", "B"], initial: ["A", "B"]) == ["B"])
+    }
+
+    @Test
+    func `Space checks an item that did not start selected`() {
+        let (sut, pickerInput) = makeSUT()
+        pickerInput.enqueue([.space, .enter])
+
+        #expect(editSelection(on: sut, items: ["A", "B"], initial: ["B"]) == ["A", "B"])
+    }
+
+    @Test
+    func `Unchecking every item returns an empty array`() {
+        let (sut, pickerInput) = makeSUT()
+        pickerInput.enqueue([.space, .enter])
+
+        #expect(editSelection(on: sut, items: ["A", "B"], initial: ["A"]) == [])
+    }
+
+    @Test
+    func `Quitting an edited selection returns nil`() {
+        let (sut, pickerInput) = makeSUT()
+        pickerInput.enqueue([.quit])
+
+        #expect(editSelection(on: sut, items: ["A", "B"], initial: ["A"]) == nil)
+    }
+
+    @Test
+    func `Interrupting an edited selection returns nil`() {
+        withIgnoredInterrupts {
+            let (sut, pickerInput) = makeSUT()
+            pickerInput.onKeyPressed = deliverInterrupt
+
+            #expect(editSelection(on: sut, items: ["A", "B"], initial: ["A"]) == nil)
+        }
+    }
+
+    @Test
+    func `Editing a selection with no items returns nil without drawing`() {
+        let (sut, pickerInput, textInput) = makeSUT(singleItemMode: .confirm)
+
+        #expect(editSelection(on: sut, items: [], initial: []) == nil)
+        #expect(pickerInput.writtenText.isEmpty)
+        #expect(pickerInput.moveToCalls.isEmpty)
+        #expect(textInput.capturedPermissionPrompts.isEmpty)
+    }
+
+    @Test(arguments: [false, true])
+    func `Editing a selection with one item shows the list in confirm mode`(assumeYes: Bool) {
+        let (sut, pickerInput, textInput) = makeSUT(singleItemMode: .confirm, assumeYes: assumeYes)
+        pickerInput.enqueue([.space, .enter])
+
+        #expect(editSelection(on: sut, items: ["Only"], initial: ["Only"]) == [])
+        #expect(textInput.capturedPermissionPrompts.isEmpty)
+        #expect(!pickerInput.writtenText.isEmpty)
+    }
+
+    @Test
+    func `Initially selected items are drawn checked in a single column`() {
+        expectInitialItemsDrawnChecked(layout: .singleColumn)
+    }
+
+    @Test
+    func `Initially selected items are drawn checked beside static detail`() {
+        expectInitialItemsDrawnChecked(layout: .twoColumnStatic(detailText: "Detail"))
+    }
+
+    @Test
+    func `Initially selected items are drawn checked beside dynamic detail`() {
+        expectInitialItemsDrawnChecked(layout: .twoColumnDynamic { "Detail for \($0)" })
+    }
+
+    @Test
+    func `Convenience overloads pass the initial selection along`() {
+        let (sut, pickerInput) = makeSUT()
+        let selection: CommandLineSelection = sut
+        pickerInput.enqueue([.enter, .enter])
+
+        #expect(selection.multiSelection(prompt: "Edit", items: ["A", "B"], initiallySelected: { $0 == "B" }) == ["B"])
+        #expect(selection.multiSelection("Edit", items: ["A", "B"], initiallySelected: { $0 == "A" }) == ["A"])
+    }
+}
+
 // MARK: - Interrupts
 extension SwiftPickerCommandLineSelectionTests {
     @Test
@@ -307,6 +405,31 @@ extension SwiftPickerCommandLineSelectionTests {
                 _ = try sut.requiredSingleSelection(prompt: "Pick one", items: ["Only"], layout: .singleColumn, newScreen: false, showSelectedItemText: true)
             }
         }
+    }
+}
+
+// MARK: - Helpers
+private extension SwiftPickerCommandLineSelectionTests {
+    func editSelection(on sut: SwiftPicker, items: [String], initial: Set<String>, layout: PickerLayout<String> = .singleColumn) -> [String]? {
+        return sut.multiSelection(prompt: "Edit", items: items, initiallySelected: { initial.contains($0) }, layout: layout, newScreen: false, showSelectedItemText: true)
+    }
+
+    /// Quits straight away, so every marker written comes from the first frame.
+    func expectInitialItemsDrawnChecked(layout: PickerLayout<String>, sourceLocation: SourceLocation = #_sourceLocation) {
+        let (sut, pickerInput) = makeSUT()
+        pickerInput.enqueue([.quit])
+
+        _ = editSelection(on: sut, items: ["A", "B", "C"], initial: ["A", "C"], layout: layout)
+
+        let markers = pickerInput.writtenText.compactMap { text in ["●", "○"].first { text.contains($0) } }
+        #expect(markers == ["●", "○", "●"], sourceLocation: sourceLocation)
+    }
+}
+
+private extension MockPickerInput {
+    func enqueue(_ chars: [SpecialChar]) {
+        pressKey = true
+        chars.forEach(enqueueSpecialChar)
     }
 }
 

@@ -12,7 +12,7 @@ extension SwiftPicker: CommandLineSelection {
             return confirmSingleItem(prompt: prompt, item: onlyItem, layout: layout) ? onlyItem : nil
         }
 
-        switch runSelection(prompt: prompt, items: items, layout: layout, isSingle: true, newScreen: newScreen, showSelectedItemText: showSelectedItemText) {
+        switch runSelection(prompt: prompt, items: items, initiallySelected: { _ in false }, layout: layout, isSingle: true, newScreen: newScreen, showSelectedItemText: showSelectedItemText) {
         case .finishSingle(let item):
             return item
         default:
@@ -31,11 +31,26 @@ extension SwiftPicker: CommandLineSelection {
             return confirmSingleItem(prompt: prompt, item: onlyItem, layout: layout) ? [onlyItem] : []
         }
 
-        switch runSelection(prompt: prompt, items: items, layout: layout, isSingle: false, newScreen: newScreen, showSelectedItemText: showSelectedItemText) {
+        switch runSelection(prompt: prompt, items: items, initiallySelected: { _ in false }, layout: layout, isSingle: false, newScreen: newScreen, showSelectedItemText: showSelectedItemText) {
+        case .finishMulti(let items):
+            return items ?? []
+        default:
+            return []
+        }
+    }
+
+    /// Returns `nil` without drawing when `items` is empty. Always shows the list, even for one
+    /// item, because a yes/no question can't tell "uncheck it" from "cancel".
+    public func multiSelection<Item: DisplayablePickerItem>(prompt: String, items: [Item], initiallySelected: (Item) -> Bool, layout: PickerLayout<Item>, newScreen: Bool, showSelectedItemText: Bool) -> [Item]? {
+        guard !items.isEmpty else {
+            return nil
+        }
+
+        switch runSelection(prompt: prompt, items: items, initiallySelected: initiallySelected, layout: layout, isSingle: false, newScreen: newScreen, showSelectedItemText: showSelectedItemText) {
         case .finishMulti(let items):
             return items
         default:
-            return []
+            return nil
         }
     }
 }
@@ -88,6 +103,7 @@ private extension SwiftPicker {
     func runSelection<Item: DisplayablePickerItem>(
         prompt: String,
         items: [Item],
+        initiallySelected: (Item) -> Bool,
         layout: PickerLayout<Item>,
         isSingle: Bool,
         newScreen: Bool,
@@ -96,6 +112,7 @@ private extension SwiftPicker {
         prepareScreen(newScreen: newScreen)
         let baseState = makeBaseState(
             items: items,
+            initiallySelected: initiallySelected,
             prompt: prompt,
             isSingle: isSingle,
             showSelectedItemText: showSelectedItemText
@@ -131,11 +148,12 @@ private extension SwiftPicker {
 
     func makeBaseState<Item: DisplayablePickerItem>(
         items: [Item],
+        initiallySelected: (Item) -> Bool,
         prompt: String,
         isSingle: Bool,
         showSelectedItemText: Bool
     ) -> SelectionState<Item> {
-        let options = items.map { Option(item: $0) }
+        let options = items.map { Option(item: $0, isSelected: initiallySelected($0)) }
 
         return SelectionState(
             options: options,

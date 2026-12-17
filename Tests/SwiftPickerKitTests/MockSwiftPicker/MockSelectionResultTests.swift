@@ -81,6 +81,17 @@ struct MockSelectionResultTests {
     }
 }
 
+// MARK: - Cancellation Tests
+extension MockSelectionResultTests {
+    @Test
+    func `Only the cancelled multi outcome is marked cancelled`() {
+        #expect(MockMultiSelectionOutcome.cancelled.wasCancelled)
+        #expect(!MockMultiSelectionOutcome.none.wasCancelled)
+        #expect(!MockMultiSelectionOutcome.indices([0]).wasCancelled)
+        #expect(MockMultiSelectionOutcome.cancelled != .none)
+    }
+}
+
 // MARK: - Sequential Access Tests
 extension MockSelectionResultTests {
     @Test

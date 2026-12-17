@@ -54,7 +54,8 @@ open class MockSwiftPicker {
 | `capturedSecretPrompts` | `[String]` | Prompts passed to `getSecretInput`, recorded separately from ordinary input |
 | `capturedPermissionPrompts` | `[String]` | All prompts passed to `getPermission` |
 | `capturedSingleSelectionPrompts` | `[String]` | All prompts passed to `singleSelection` |
-| `capturedMultiSelectionPrompts` | `[String]` | All prompts passed to `multiSelection` |
+| `capturedMultiSelectionPrompts` | `[String]` | All prompts passed to either `multiSelection` overload |
+| `capturedInitialSelections` | `[[Int]]` | Indices that started checked, one entry per call to the `initiallySelected:` overload |
 | `capturedTreeNavigationPrompts` | `[String]` | All prompts passed to `treeNavigation` |
 
 ### Conformances
@@ -69,7 +70,8 @@ open class MockSwiftPicker {
 - **Multi-selection order** — Returns items in the order of `selectedIndices`, not item array order. Out-of-bounds indices are silently dropped.
 - **Cancellation is not interruption** — `.none` responses exercise ordinary cancellation or missing-selection errors. Required selection extensions detect `PickerInterruptedError` only for a `SwiftPicker` receiver, so mocks (including `ScriptedPicker` results) and `NonInteractivePicker` do not simulate signal interruption.
 - **No one-item confirmation** — Mocks, `ScriptedPicker`, and `NonInteractivePicker` never ask `SwiftPicker`'s yes/no question for a one-item list (`SingleItemSelectionMode`); they resolve one item like any other list and record no permission prompt for it.
-- **Empty lists still throw** — Required selections given an empty `items` array throw `PickerNoItemsError` before consulting any configured result, because the check lives in the protocol extensions; optional selections return `nil` or `[]`.
+- **Empty lists still throw** — Required selections given an empty `items` array throw `PickerNoItemsError` before consulting any configured result, because the check lives in the protocol extensions; optional selections return `nil` or `[]`. The `initiallySelected:` overload returns `nil` without using up a configured outcome, but still records the prompt and an empty `capturedInitialSelections` entry.
+- **Unscripted edits look like "unchecked everything"** — `.none`, including the fallback of a drained queue or `ScriptedPicker.silent()`, returns `[]` from the `initiallySelected:` overload, not `nil`. Script `.cancelled` to test that cancelling keeps the saved choice.
 - **Open for subclassing** — Override methods for custom test double behavior.
 
 ---
@@ -108,7 +110,7 @@ here because they are what makes a scripted flow terminate rather than repeat:
 | Secret input | `getSecretInput` | `""` |
 | Permission | `getPermission` | `false` |
 | Single selection | `singleSelection` | `.none` (returns `nil`) |
-| Multi selection | `multiSelection` | `.none` (returns `[]`) |
+| Multi selection | `multiSelection`, both overloads | `.none` (returns `[]`) |
 | Tree navigation | `treeNavigation` | `.none` (returns `nil`) |
 
 ### Behavioral Notes
@@ -229,10 +231,12 @@ public struct MockSelectionResult {
 | Property | Type | Description |
 |----------|------|-------------|
 | `selectedIndices` | `[Int]` | Indices of items to select |
+| `wasCancelled` | `Bool` | Whether the user quit; takes precedence over `selectedIndices`. Defaults to `false` |
 
 | Factory | Description |
 |---------|-------------|
-| `.none` | Empty selection |
+| `.none` | Confirmed with nothing checked: `[]` from both `multiSelection` overloads |
+| `.cancelled` | Quit: `nil` from the `initiallySelected:` overload, `[]` from the other |
 | `.indices(_ indices: [Int])` | Select items at given indices |
 
 ---

@@ -365,6 +365,50 @@ extension MockSwiftPickerTests {
     }
 }
 
+// MARK: - Initially Selected Items Tests
+extension MockSwiftPickerTests {
+    @Test
+    func `Starts with no captured initial selections`() {
+        #expect(makeSUT().capturedInitialSelections.isEmpty)
+    }
+
+    @Test
+    func `Captures the indices that started selected in each call`() {
+        let sut = makeSUT()
+
+        _ = sut.multiSelection(prompt: "First", items: ["a", "b", "c"], initiallySelected: { $0 != "b" })
+        _ = sut.multiSelection(prompt: "Second", items: ["a"], initiallySelected: { _ in false })
+
+        #expect(sut.capturedInitialSelections == [[0, 2], []])
+        #expect(sut.capturedMultiSelectionPrompts == ["First", "Second"])
+    }
+
+    @Test
+    func `Cancelled outcome returns nil when editing and an empty array otherwise`() {
+        let sut = makeSUT(selectionResult: makeSelectionResult(multiType: .ordered([.cancelled, .cancelled])))
+
+        #expect(sut.multiSelection(prompt: "Edit", items: ["a"], initiallySelected: { _ in true }) == nil)
+        #expect(sut.multiSelection(prompt: "Pick", items: ["a"]) == [])
+    }
+
+    @Test
+    func `None outcome means everything was unchecked when editing`() {
+        let sut = makeSUT(selectionResult: makeSelectionResult(multiType: .ordered([.none])))
+
+        #expect(sut.multiSelection(prompt: "Edit", items: ["a"], initiallySelected: { _ in true }) == [])
+    }
+
+    @Test
+    func `Editing with no items returns nil and keeps the configured outcome`() {
+        let sut = makeSUT(selectionResult: makeSelectionResult(multiType: .ordered([.indices([0])])))
+
+        #expect(sut.multiSelection(prompt: "Empty", items: [String](), initiallySelected: { _ in true }) == nil)
+        #expect(sut.multiSelection(prompt: "Edit", items: ["a"], initiallySelected: { _ in false }) == ["a"])
+        #expect(sut.capturedMultiSelectionPrompts == ["Empty", "Edit"])
+        #expect(sut.capturedInitialSelections == [[], []])
+    }
+}
+
 // MARK: - Tree Navigation Tests
 extension MockSwiftPickerTests {
     @Test

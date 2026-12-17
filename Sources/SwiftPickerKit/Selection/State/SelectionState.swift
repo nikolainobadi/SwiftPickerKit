@@ -26,7 +26,7 @@ extension SelectionState: BaseSelectionState {
         if isSingleSelection {
             "Tap 'enter' to select. Type 'q' to quit."
         } else {
-            "Select multiple items with 'spacebar'. Tap 'enter' to finish."
+            "Toggle items with 'spacebar'. Tap 'enter' to finish. Type 'q' to quit."
         }
     }
 

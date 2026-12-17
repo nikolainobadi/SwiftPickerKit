@@ -25,7 +25,7 @@ struct MultiSelectionBehaviorTests {
 
         switch result {
         case .finishMulti(let selected):
-            #expect(selected.map { $0.displayName } == [items[1].displayName])
+            #expect(selected?.map { $0.displayName } == [items[1].displayName])
         default:
             Issue.record("Expected finishMulti on enter")
         }
@@ -53,7 +53,7 @@ struct MultiSelectionBehaviorTests {
     }
 
     @Test
-    func `Finishes with empty selection on quit`() {
+    func `Finishes with nil on quit`() {
         let items = [TestFactory.makeItem(name: "One"), TestFactory.makeItem(name: "Two")]
         let (sut, state) = makeSUT(items: items, selectedIndices: [0, 1])
 
@@ -61,9 +61,24 @@ struct MultiSelectionBehaviorTests {
 
         switch result {
         case .finishMulti(let selected):
-            #expect(selected.isEmpty)
+            #expect(selected == nil)
         default:
-            Issue.record("Expected finishMulti([]) on quit")
+            Issue.record("Expected finishMulti(nil) on quit")
+        }
+    }
+
+    @Test
+    func `Finishes with an empty array on enter when nothing is selected`() {
+        let items = [TestFactory.makeItem(name: "One"), TestFactory.makeItem(name: "Two")]
+        let (sut, state) = makeSUT(items: items)
+
+        let result = sut.handleSpecialChar(char: .enter, state: state)
+
+        switch result {
+        case .finishMulti(let selected):
+            #expect(selected?.isEmpty == true)
+        default:
+            Issue.record("Expected finishMulti on enter")
         }
     }
 }
